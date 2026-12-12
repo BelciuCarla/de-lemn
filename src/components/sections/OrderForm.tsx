@@ -1,0 +1,218 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useSite } from "@/components/providers/SiteProvider";
+import { Beams } from "@/components/ui/Beams";
+import { SplitWords } from "@/components/ui/SplitWords";
+import { Viewer3D } from "@/components/ui/Viewer3D";
+import { has3d, imageSrc } from "@/lib/catalog";
+import { downscaleImage } from "@/lib/image";
+import { EMAIL, INSTAGRAM_URL, PHONE } from "@/lib/site";
+import { addRequest, useStore } from "@/lib/store";
+import type { OrderRequest } from "@/lib/types";
+import { isValidContact } from "@/lib/validation";
+
+const OTHER = "Altceva, descriu mai jos";
+const EMPTY = { name: "", contact: "", type: "", size: "", msg: "" };
+
+export function OrderForm() {
+  const { products } = useStore();
+  const { prefill, setTrackCode } = useSite();
+  const [form, setForm] = useState(EMPTY);
+  const [imgs, setImgs] = useState<string[]>([]);
+  const [error, setError] = useState("");
+  const [sent, setSent] = useState<OrderRequest | null>(null);
+  const [fileKey, setFileKey] = useState(0); // remounts the file input after a reset
+  const nameRef = useRef<HTMLInputElement>(null);
+  const contactRef = useRef<HTMLInputElement>(null);
+  const okRef = useRef<HTMLDivElement>(null);
+
+  const types = [...products.map((p) => p.name), OTHER];
+  const type = form.type || types[0];
+  const extraType = !types.includes(type) ? type : null; // e.g. "Plăcuță de agățat" from the engraving tool
+  const chosen = products.find((p) => p.name === type);
+
+  // Another section asked to start an order (prefill changed): fill the form.
+  // State is adjusted during render, as React recommends, instead of inside an effect.
+  const [seenPrefill, setSeenPrefill] = useState(0);
+  if (prefill && prefill.nonce !== seenPrefill) {
+    setSeenPrefill(prefill.nonce);
+    setSent(null);
+    setForm((f) => ({ ...f, type: prefill.type, msg: prefill.msg }));
+  }
+
+  // ...then scroll here and focus the name (side effects only, no state).
+  useEffect(() => {
+    if (!prefill) return;
+    document.getElementById("comanda")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    if (location.hash !== "#comanda") history.replaceState(null, "", "#comanda");
+    const t = setTimeout(() => nameRef.current?.focus({ preventScroll: true }), 500);
+    return () => clearTimeout(t);
+  }, [prefill]);
+
+  useEffect(() => {
+    if (sent) okRef.current?.focus();
+  }, [sent]);
+
+  const set = (k: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+    setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  const onFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = [...(e.target.files ?? [])].slice(0, 6);
+    const out: string[] = [];
+    for (const f of files) {
+      try {
+        out.push(await downscaleImage(f, 240));
+      } catch {
+        /* skip unreadable files */
+      }
+    }
+    setImgs(out);
+  };
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = form.name.trim();
+    const contact = form.contact.trim();
+    if (!name) {
+      setError("Scrie-ne numele tău.");
+      nameRef.current?.focus();
+      return;
+    }
+    if (!isValidContact(contact)) {
+      setError("Lasă un email valid sau un număr de telefon, ca Markus să te poată contacta.");
+      contactRef.current?.focus();
+      return;
+    }
+    setError("");
+    const req = addRequest({ name, contact, type, size: form.size.trim(), msg: form.msg.trim(), imgs });
+    setTrackCode(req.id);
+    setSent(req);
+  };
+
+  const again = () => {
+    setForm(EMPTY);
+    setImgs([]);
+    setFileKey((k) => k + 1);
+    setSent(null);
+    setTimeout(() => nameRef.current?.focus(), 0);
+  };
+
+  return (
+    <section className="band" id="comanda">
+      <Beams seed={6} />
+      <div className="wrap two" style={{ gridTemplateColumns: "minmax(0,1.4fr) minmax(0,1fr)", alignItems: "start" }}>
+        <div>
+          <h2>
+            <SplitWords text="Comandă o piesă unicat" />
+          </h2>
+          <p className="lead">
+            Spune-ne ce ai în minte. Nu afișăm prețuri pentru piesele personalizate: Markus te contactează și stabilește prețul direct cu tine.
+          </p>
+
+          {sent ? (
+            <div className="ok" tabIndex={-1} ref={okRef}>
+              <b>Mulțumim, {sent.name}!</b>
+              <p>
+                Cererea ta a ajuns la atelier. Codul comenzii este <strong>{sent.id}</strong>. Markus te contactează la {sent.contact} ca să discutați
+                detaliile și prețul.
+              </p>
+              <div className="row">
+                <a className="btn" href="#urmarire" style={{ color: "#F4F0E6", borderColor: "#F4F0E6" }}>
+                  Vezi stadiul comenzii
+                </a>
+                <button type="button" className="btn" style={{ color: "#F4F0E6", borderColor: "#F4F0E6" }} onClick={again}>
+                  Trimite altă cerere
+                </button>
+              </div>
+            </div>
+          ) : (
+            <form noValidate onSubmit={submit}>
+              <div className="g2">
+                <div>
+                  <label htmlFor="f-name">Nume</label>
+                  <input id="f-name" ref={nameRef} required autoComplete="name" value={form.name} onChange={set("name")} />
+                </div>
+                <div>
+                  <label htmlFor="f-contact">Email sau telefon</label>
+                  <input id="f-contact" ref={contactRef} required autoComplete="email" inputMode="email" value={form.contact} onChange={set("contact")} />
+                </div>
+              </div>
+              <div className="g2">
+                <div>
+                  <label htmlFor="f-type">Ce vrei să facem?</label>
+                  <select id="f-type" value={type} onChange={set("type")}>
+                    {extraType && <option>{extraType}</option>}
+                    {types.map((t) => (
+                      <option key={t}>{t}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="f-size">Dimensiuni aproximative</label>
+                  <input id="f-size" placeholder="ex. 40 × 25 cm" value={form.size} onChange={set("size")} />
+                </div>
+              </div>
+
+              {chosen && (
+                <div className="f3d">
+                  {has3d(chosen) ? (
+                    <Viewer3D key={chosen.id} model={chosen.img} label={chosen.name} compact />
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={imageSrc(chosen.img)} alt={chosen.name} />
+                  )}
+                  <p>
+                    <b>{chosen.name}</b>
+                    {has3d(chosen) ? "Trage de model ca să vezi piesa din toate părțile (model 3D generat cu AI). " : ""}
+                    {chosen.desc}
+                  </p>
+                </div>
+              )}
+
+              <div>
+                <label htmlFor="f-msg">Detalii: text, model, esență, termen</label>
+                <textarea id="f-msg" rows={4} value={form.msg} onChange={set("msg")} />
+              </div>
+              <div className="drop">
+                <label htmlFor="f-files">Imagini de referință (opțional, maxim 6)</label>
+                <input key={fileKey} type="file" id="f-files" accept="image/*" multiple onChange={onFiles} />
+                <div className="thumbs">
+                  {imgs.map((s, i) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img key={i} src={s} alt="Imagine de referință" />
+                  ))}
+                </div>
+              </div>
+              <p role="alert" style={{ color: "#b3402a", fontWeight: 600, minHeight: "1.6em", margin: "8px 0 0" }}>
+                {error}
+              </p>
+              <button className="btn fill" type="submit">
+                Trimite cererea
+              </button>
+            </form>
+          )}
+          <p className="note">Prototip: cererea se salvează doar în acest browser și apare în panoul atelierului.</p>
+        </div>
+
+        <aside className="side">
+          <h3>Cum decurge</h3>
+          <ul>
+            <li>Trimiți ideea și, dacă ai, câteva poze.</li>
+            <li>Primești un cod de comandă pentru urmărire.</li>
+            <li>Markus te sună sau îți scrie, discutați detaliile și prețul.</li>
+            <li>Piesa intră în lucru; vezi stadiul oricând.</li>
+          </ul>
+          <h3 style={{ marginTop: 24 }}>Contact direct</h3>
+          <p style={{ margin: 0 }}>
+            Instagram: <a href={INSTAGRAM_URL}>@de.lemn</a>
+            <br />
+            Telefon: {PHONE ?? "de completat"}
+            <br />
+            Email: {EMAIL ?? "de completat"}
+          </p>
+        </aside>
+      </div>
+    </section>
+  );
+}
