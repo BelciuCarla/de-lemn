@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSite } from "@/components/providers/SiteProvider";
 import { Beams } from "@/components/ui/Beams";
 import { prefetchModel } from "@/components/ui/Viewer3D";
@@ -10,10 +10,38 @@ import { CATEGORIES, REAL_PHOTOS, has3d, imageSrc, isLibraryImage } from "@/lib/
 import { useStore } from "@/lib/store";
 import type { Product } from "@/lib/types";
 
+type NetInfo = { saveData?: boolean; effectiveType?: string };
+
+/**
+ * On touch screens there is no "hover" before a tap, so a card that stays in view for half a
+ * second downloads its 3D model in the background (only on a fast connection, never on "save data").
+ */
+function usePrefetchWhenSeen(model: string | null) {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !model || !matchMedia("(hover: none)").matches) return;
+    const net = (navigator as Navigator & { connection?: NetInfo }).connection;
+    if (net?.saveData || (net?.effectiveType && net.effectiveType !== "4g")) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        clearTimeout(timer);
+        if (e.isIntersecting) timer = setTimeout(() => (prefetchModel(model), io.disconnect()), 500);
+      },
+      { threshold: 0.6 },
+    );
+    io.observe(el);
+    return () => (clearTimeout(timer), io.disconnect());
+  }, [model]);
+  return ref;
+}
+
 function ProductCard({ p }: { p: Product }) {
   const { requestOrder, open3d } = useSite();
+  const cardRef = usePrefetchWhenSeen(has3d(p) ? p.img : null);
   return (
-    <article className="card">
+    <article className="card" ref={cardRef}>
       <div className="ph">
         {isLibraryImage(p.img) ? (
           // Library photos go through next/image: a phone gets a small file, not the 1600 px original.
@@ -75,7 +103,10 @@ export function Catalog() {
         <div className="grid" id="grid">
           {list.length ? list.map((p) => <ProductCard key={p.id} p={p} />) : <p>Nicio piesă în categoria asta încă.</p>}
         </div>
-        <p className="note">Fotografiile marcate „imagine provizorie” sunt generate cu AI și vor fi înlocuite cu poze din atelier.</p>
+        <p className="note">
+          Unele fotografii din catalog sunt variante mai curate, făcute cu AI pornind de la poza piesei reale; pozele originale sunt în
+          galerie. Cele marcate „imagine provizorie” sunt generate cu AI și vor fi înlocuite cu poze din atelier.
+        </p>
       </div>
     </section>
   );

@@ -8,16 +8,56 @@ let loading: Promise<unknown> | null = null;
 /** Starts loading the 3D viewer code. Safe to call many times; it loads only once. */
 export const preloadModelViewer = () => (loading ??= import("@google/model-viewer"));
 
-const prefetched = new Set<string>();
 /**
- * Called when the pointer or keyboard focus reaches a "3D" button: loads the viewer code and
- * downloads that model in the background, so the dialog opens with everything ready.
+ * Loads a model in a hidden, 2 px model-viewer and removes it once it is ready. model-viewer keeps
+ * every parsed model in memory by URL, so when the real viewer later asks for the same file it
+ * shows it at once (~0.03 s instead of ~0.6 s of unpacking geometry and textures).
+ */
+function loadOffscreen(src: string): Promise<void> {
+  return new Promise((resolve) => {
+    const el = document.createElement("model-viewer");
+    el.setAttribute("src", src);
+    el.setAttribute("environment-image", "neutral");
+    el.setAttribute("tone-mapping", "neutral");
+    el.setAttribute("shadow-intensity", "1.3");
+    el.setAttribute("aria-hidden", "true");
+    // model-viewer only works while it is on screen: keep it tiny, invisible and inert.
+    el.style.cssText = "position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none;z-index:-1";
+    const done = () => {
+      clearTimeout(timer);
+      setTimeout(() => el.remove(), 300);
+      resolve();
+    };
+    const timer = setTimeout(done, 20000);
+    el.addEventListener("load", done, { once: true });
+    el.addEventListener("error", done, { once: true });
+    document.body.appendChild(el);
+  });
+}
+
+let warmed = false;
+/**
+ * Renders a tiny 2 KB model once, out of sight, so the browser prepares the 3D renderer, the
+ * lighting and the wood material shaders before the first real model is opened.
+ */
+export async function warmUpViewer() {
+  if (warmed || typeof document === "undefined") return;
+  warmed = true;
+  await preloadModelViewer();
+  await loadOffscreen("/models/_warmup.glb");
+}
+
+const prepared = new Set<string>();
+let queue = Promise.resolve();
+/**
+ * Called when the pointer or keyboard focus reaches a "3D" button (or, on phones, when the card
+ * stays in view): downloads and unpacks that model in the background, one model at a time, so the
+ * dialog opens with it ready.
  */
 export function prefetchModel(model: string) {
-  preloadModelViewer();
-  if (prefetched.has(model)) return;
-  prefetched.add(model);
-  fetch(modelSrc(model)).catch(() => prefetched.delete(model));
+  if (prepared.has(model) || typeof document === "undefined") return;
+  prepared.add(model);
+  queue = queue.then(() => preloadModelViewer()).then(() => loadOffscreen(modelSrc(model)));
 }
 
 type Props = {

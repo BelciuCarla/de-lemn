@@ -7,7 +7,8 @@ export type ImageKey =
   | "iesle" | "masa" | "stand" | "inele" | "hangboard" | "dotart" | "board" | "platter"
   | "plaque" | "box" | "clock" | "coasters" | "keys" | "engrave" | "workshop"
   // real photos from the workshop
-  | "banca" | "turn" | "calut" | "perete" | "prize" | "masa2" | "hangboard2" | "hangboard3" | "cnc" | "cam";
+  | "banca" | "turn" | "calut" | "perete" | "prize" | "masa2" | "hangboard2" | "hangboard3" | "cnc" | "cam"
+  | "banca-real" | "perete-real" | "prize-real" | "calut-real";
 
 export interface Product {
   id: number;

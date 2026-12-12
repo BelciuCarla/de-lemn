@@ -13,9 +13,9 @@ import { seedState } from "./catalog";
 import type { OrderRequest, OrderStatus, Product, StoreState } from "./types";
 import { todayLocal } from "./validation";
 
-// v3: the catalog now has the real workshop photos and new products. A new key makes browsers that
+// v4: the catalog has the real workshop photos, new products and new descriptions. A new key makes browsers that
 // still hold the old demo catalog start from the new one (demo data only, nothing real is lost).
-const KEY = "delemn-demo-v3";
+const KEY = "delemn-demo-v4";
 
 let state: StoreState | null = null;
 const listeners = new Set<() => void>();
