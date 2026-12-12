@@ -25,7 +25,7 @@ export function Gallery() {
             <h2>
               <SplitWords text="Galerie" />
             </h2>
-            <p style={{ margin: 0 }}>Tipuri de lucrări din atelier.</p>
+            <p style={{ margin: 0 }}>Lucrări și momente din atelier, în fotografii reale.</p>
           </div>
           <div className="row" style={{ margin: 0 }}>
             <button type="button" aria-label="Lucrarea anterioară" onClick={() => step(-1)}>
@@ -51,7 +51,7 @@ export function Gallery() {
           {GALLERY.map((g) => (
             <figure key={g.img}>
               <div className="ph">
-                <Image src={`/img/${g.img}.jpg`} alt={g.title} width={1000} height={753} />
+                <Image src={`/img/${g.img}.jpg`} alt={`${g.title}: ${g.sub}`} width={1200} height={900} sizes="(max-width: 600px) 80vw, 380px" />
               </div>
               <figcaption>
                 {g.title}
@@ -60,7 +60,6 @@ export function Gallery() {
             </figure>
           ))}
         </div>
-        <p className="note">Imagini generate cu AI, provizorii. Aici intră fotografiile de la Patri și cele de pe Instagram.</p>
       </div>
     </section>
   );

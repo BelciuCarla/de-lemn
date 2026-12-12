@@ -19,11 +19,22 @@ export const IMAGE_LIBRARY: Record<ImageKey, string> = {
   keys: "Suport chei",
   engrave: "Detaliu frezat",
   workshop: "Atelier",
+  banca: "Bancă cu piatră",
+  turn: "Turn de învățare",
+  calut: "Căluț balansoar",
+  perete: "Perete de escaladă",
+  prize: "Prize de escaladă",
+  masa2: "Masă, detaliu colț",
+  hangboard2: "Hangboard deasupra ușii",
+  hangboard3: "Hangboard în lucru",
+  cnc: "Prize frezate CNC",
+  cam: "Proiectare CNC",
 };
 
 /** Products that have a 3D model in /public/models/<key>.glb */
 export const MODEL_KEYS = new Set<string>([
   "stand", "board", "platter", "plaque", "box", "masa", "hangboard", "clock", "coasters", "inele", "iesle", "dotart",
+  "banca", "turn", "calut", "perete",
 ]);
 
 /** Starting camera angle per model (flat objects are seen from above). */
@@ -39,6 +50,9 @@ export const MODEL_ORBIT: Record<string, string> = {
 export const DEFAULT_ORBIT = "-30deg 72deg auto";
 
 export const isLibraryImage = (img: string): img is ImageKey => img in IMAGE_LIBRARY;
+
+/** Products whose photo is a real one from the workshop (the rest are provisional AI images). */
+export const REAL_PHOTOS = new Set<string>(["iesle", "masa", "masa2", "inele", "hangboard", "hangboard2", "hangboard3", "banca", "turn", "calut", "perete", "prize", "cnc", "cam"]);
 
 /** URL of a product photo: a library file, or an uploaded data: URL. */
 export function imageSrc(img: string | undefined): string {
@@ -57,31 +71,42 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
   gata: "Gata de livrare",
 };
 
+/** Real photos from the workshop (Markus's own pictures). */
 export const GALLERY: { img: ImageKey; title: string; sub: string }[] = [
-  { img: "iesle", title: "Iesle de Crăciun", sub: "siluete simple din lemn masiv" },
-  { img: "masa", title: "Mese și birouri din stejar", sub: "blat masiv, uleiat" },
-  { img: "engrave", title: "Detalii frezate CNC", sub: "ornamente în lemn de stejar" },
-  { img: "inele", title: "Inele strunjite", sub: "stejar, nuc, cireș" },
-  { img: "dotart", title: "Tablouri CNC din puncte", sub: "imaginea ta, din mii de găuri" },
-  { img: "hangboard", title: "Hangboard pentru escaladă", sub: "prize frezate, finisaj fin" },
-  { img: "workshop", title: "În atelier", sub: "unelte de mână și CNC" },
+  { img: "iesle", title: "Iesle de Crăciun", sub: "siluete din lemn, cu lumină caldă în spate" },
+  { img: "banca", title: "Bancă din stejar", sub: "blat cu marginea naturală, sprijinit pe piatră" },
+  { img: "masa2", title: "Masă din stejar masiv", sub: "colțuri rotunjite, ulei natural" },
+  { img: "cam", title: "Proiectare", sub: "traseul frezei, desenat înainte de tăiere" },
+  { img: "cnc", title: "Pe CNC", sub: "prizele de escaladă, frezate una câte una" },
+  { img: "prize", title: "Prize de escaladă", sub: "șlefuite de mână, gata de montat" },
+  { img: "perete", title: "Perete de escaladă", sub: "pentru camera copiilor" },
+  { img: "hangboard3", title: "Hangboard în lucru", sub: "stejar, înainte de finisaj" },
+  { img: "hangboard2", title: "Hangboard deasupra ușii", sub: "cu două mânere din lemn" },
+  { img: "turn", title: "Turn de învățare", sub: "cu floare gravată CNC pe lateral" },
+  { img: "calut", title: "Căluț balansoar", sub: "lemn de brad, muchii rotunjite" },
 ];
 
 export const MARQUEE = [
-  "Iesle de Crăciun", "Mese din stejar masiv", "Inele din lemn", "Tablouri CNC",
-  "Tocătoare", "Plăcuțe gravate", "Hangboard-uri", "Comenzi unicat",
+  "Iesle de Crăciun", "Mese din stejar masiv", "Pereți de escaladă", "Turnuri de învățare",
+  "Inele din lemn", "Căluți balansoar", "Hangboard-uri", "Tablouri CNC", "Comenzi unicat",
 ];
 
 /** Demo data. Products are sample content based on the workshop's public Instagram. */
 export function seedState(): StoreState {
   return {
     next: 1003,
+    // Products with a real workshop photo come first; the others still use provisional AI images.
     products: [
-      { id: 1, name: "Iesle din lemn", cat: "Crăciun", img: "iesle", desc: "Siluete din lemn masiv: staul, Sfânta Familie, magi, înger și cămilă." },
-      { id: 2, name: "Masă din stejar masiv", cat: "Mobilier", img: "masa", desc: "Blat gros, uleiat, cu crăpăturile și nodurile lemnului la vedere." },
-      { id: 3, name: "Noptieră cu lamele", cat: "Mobilier", img: "stand", desc: "Sertar și panou cu lamele, făcută pe dimensiunile camerei tale." },
+      { id: 1, name: "Iesle din lemn", cat: "Crăciun", img: "iesle", desc: "Siluete din lemn masiv: staul cu stea, Sfânta Familie, magi, păstor, înger și animale." },
+      { id: 2, name: "Masă din stejar masiv", cat: "Mobilier", img: "masa", desc: "Blat gros, uleiat, cu colțuri rotunjite și desenul lemnului la vedere." },
+      { id: 13, name: "Bancă din stejar cu piatră", cat: "Mobilier", img: "banca", desc: "Blat cu marginea naturală, sprijinit la un capăt pe o piatră masivă. Unicat." },
+      { id: 14, name: "Turn de învățare pentru copii", cat: "Mobilier", img: "turn", desc: "Copilul ajunge în siguranță la blatul din bucătărie. Cu gravură CNC pe lateral." },
+      { id: 15, name: "Căluț balansoar", cat: "Personalizate", img: "calut", desc: "Din lemn masiv, cu muchii rotunjite. Se poate grava cu numele copilului." },
+      { id: 16, name: "Perete de escaladă pentru copii", cat: "Sport și hobby", img: "perete", desc: "Panou din lemn masiv cu prize frezate CNC, croit pe peretele camerei." },
+      { id: 5, name: "Hangboard pentru escaladă", cat: "Sport și hobby", img: "hangboard", desc: "Stejar, prize frezate CNC și două mânere. Se montează deasupra ușii." },
+      { id: 17, name: "Prize de escaladă din lemn", cat: "Sport și hobby", img: "prize", desc: "Frezate CNC și șlefuite de mână, în forme diferite, pentru perete sau panou." },
       { id: 4, name: "Inele din lemn", cat: "Personalizate", img: "inele", desc: "Strunjite din stejar, nuc sau cireș, pe mărimea ta." },
-      { id: 5, name: "Hangboard pentru escaladă", cat: "Sport și hobby", img: "hangboard", desc: "Prize frezate CNC, finisaj fin pentru antrenamentul degetelor." },
+      { id: 3, name: "Noptieră cu lamele", cat: "Mobilier", img: "stand", desc: "Sertar și panou cu lamele, făcută pe dimensiunile camerei tale." },
       { id: 6, name: "Tablou CNC din puncte", cat: "Decor", img: "dotart", desc: "Mii de puncte găurite CNC care formează imaginea aleasă de tine." },
       { id: 7, name: "Tocător cu mâner", cat: "Bucătărie", img: "board", desc: "Lemn masiv, colțuri rotunjite, finisat cu ulei alimentar. Se poate grava." },
       { id: 8, name: "Platou din felie de trunchi", cat: "Bucătărie", img: "platter", desc: "Cu marginea de scoarță și inelele lemnului la vedere." },

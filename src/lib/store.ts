@@ -13,7 +13,9 @@ import { seedState } from "./catalog";
 import type { OrderRequest, OrderStatus, Product, StoreState } from "./types";
 import { todayLocal } from "./validation";
 
-const KEY = "delemn-demo-v2"; // same key as the HTML prototype, so saved demo data still loads
+// v3: the catalog now has the real workshop photos and new products. A new key makes browsers that
+// still hold the old demo catalog start from the new one (demo data only, nothing real is lost).
+const KEY = "delemn-demo-v3";
 
 let state: StoreState | null = null;
 const listeners = new Set<() => void>();
