@@ -14,6 +14,12 @@ import { isValidContact } from "@/lib/validation";
 
 const OTHER = "Altceva, descriu mai jos";
 const EMPTY = { name: "", contact: "", type: "", size: "", msg: "" };
+const HOW = [
+  ["Trimiți ideea", "și, dacă ai, câteva poze de referință."],
+  ["Primești un cod", "cu care urmărești comanda oricând."],
+  ["Vorbești cu Markus", "despre detalii, esență și preț."],
+  ["Piesa intră în lucru", "și vezi pe site în ce stadiu e."],
+] as const;
 
 export function OrderForm() {
   const { products } = useStore();
@@ -197,20 +203,29 @@ export function OrderForm() {
 
         <aside className="side">
           <h3>Cum decurge</h3>
-          <ul>
-            <li>Trimiți ideea și, dacă ai, câteva poze.</li>
-            <li>Primești un cod de comandă pentru urmărire.</li>
-            <li>Markus te sună sau îți scrie, discutați detaliile și prețul.</li>
-            <li>Piesa intră în lucru; vezi stadiul oricând.</li>
-          </ul>
-          <h3 style={{ marginTop: 24 }}>Contact direct</h3>
-          <p style={{ margin: 0 }}>
-            Instagram: <a href={INSTAGRAM_URL}>@de.lemn</a>
-            <br />
-            Telefon: {PHONE ?? "de completat"}
-            <br />
-            Email: {EMAIL ?? "de completat"}
-          </p>
+          <ol className="how">
+            {HOW.map(([title, text]) => (
+              <li key={title}>
+                <b>{title}</b>
+                <span>{text}</span>
+              </li>
+            ))}
+          </ol>
+          <h3>Contact direct</h3>
+          <div className="contact">
+            <a className="ci" href={INSTAGRAM_URL}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" /></svg>
+              <span><small>Instagram</small>@de.lemn</span>
+            </a>
+            <div className="ci">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z" /></svg>
+              <span><small>Telefon</small>{PHONE ?? "de completat"}</span>
+            </div>
+            <div className="ci">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></svg>
+              <span><small>Email</small>{EMAIL ?? "de completat"}</span>
+            </div>
+          </div>
         </aside>
       </div>
     </section>
