@@ -20,6 +20,7 @@ model Product {
   category    String
   image       String
   modelUrl    String?
+  priceLabel  String?
   description String   @db.Text
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt

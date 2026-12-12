@@ -5,7 +5,9 @@ export type Category = "Crăciun" | "Mobilier" | "Decor" | "Bucătărie" | "Pers
 /** Key of a photo in /public/img (and of a 3D model in /public/models, when one exists). */
 export type ImageKey =
   | "iesle" | "masa" | "stand" | "inele" | "hangboard" | "dotart" | "board" | "platter"
-  | "plaque" | "box" | "clock" | "coasters" | "keys" | "engrave" | "workshop";
+  | "plaque" | "box" | "clock" | "coasters" | "keys" | "engrave" | "workshop"
+  // real photos from the workshop
+  | "banca" | "turn" | "calut" | "perete" | "prize" | "masa2" | "hangboard2" | "hangboard3" | "cnc" | "cam";
 
 export interface Product {
   id: number;
@@ -14,6 +16,7 @@ export interface Product {
   /** An ImageKey from the library, or a data: URL for a photo uploaded in the admin panel. */
   img: ImageKey | string;
   desc: string;
+  priceLabel?: string | null;
 }
 
 export type OrderStatus = "nou" | "discutat" | "în lucru" | "gata";

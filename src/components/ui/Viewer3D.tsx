@@ -1,11 +1,24 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { DEFAULT_ORBIT, MODEL_ORBIT, modelSrc } from "@/lib/catalog";
+import { DEFAULT_ORBIT, MODEL_ORBIT, imageSrc, modelSrc } from "@/lib/catalog";
 
 // model-viewer is a browser-only web component: load it once, on the client.
 let loading: Promise<unknown> | null = null;
-const ensureModelViewer = () => (loading ??= import("@google/model-viewer"));
+/** Starts loading the 3D viewer code. Safe to call many times; it loads only once. */
+export const preloadModelViewer = () => (loading ??= import("@google/model-viewer"));
+
+const prefetched = new Set<string>();
+/**
+ * Called when the pointer or keyboard focus reaches a "3D" button: loads the viewer code and
+ * downloads that model in the background, so the dialog opens with everything ready.
+ */
+export function prefetchModel(model: string) {
+  preloadModelViewer();
+  if (prefetched.has(model)) return;
+  prefetched.add(model);
+  fetch(modelSrc(model)).catch(() => prefetched.delete(model));
+}
 
 type Props = {
   /** Model key, e.g. "stand" → /models/stand.glb */
@@ -27,7 +40,7 @@ export function Viewer3D({ model, label, compact = false, inline = false, classN
   const orbit = MODEL_ORBIT[model] ?? DEFAULT_ORBIT;
 
   useEffect(() => {
-    ensureModelViewer();
+    preloadModelViewer();
   }, []);
 
   const reset = () => {
@@ -43,6 +56,8 @@ export function Viewer3D({ model, label, compact = false, inline = false, classN
       <model-viewer
         ref={ref}
         src={modelSrc(model)}
+        // The product photo shows at once while the model loads, instead of an empty box.
+        poster={imageSrc(model)}
         alt={`${label} în 3D`}
         camera-controls
         touch-action={inline ? "pan-y" : "none"}

@@ -1,108 +1,160 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { createOrderAction } from "@/app/actions/orders";
+import { ReferencePhotos, type PickedPhoto } from "@/components/order/ReferencePhotos";
 import { useSite } from "@/components/providers/SiteProvider";
 import { Beams } from "@/components/ui/Beams";
 import { SplitWords } from "@/components/ui/SplitWords";
 import { Viewer3D } from "@/components/ui/Viewer3D";
 import { has3d, imageSrc } from "@/lib/catalog";
-import { downscaleImage } from "@/lib/image";
+import { EMPTY_ORDER_FIELDS, ORDER_LIMITS, orderFieldsSchema, type OrderFieldName, type OrderFields, type OrderFieldsInput } from "@/lib/orders/schema";
 import { EMAIL, INSTAGRAM_URL, PHONE } from "@/lib/site";
-import { addRequest, useStore } from "@/lib/store";
-import type { OrderRequest } from "@/lib/types";
-import { isValidContact } from "@/lib/validation";
+import { addConfirmedOrderToDemo } from "@/lib/store";
+import type { Product } from "@/lib/types";
+import type { ConfirmedOrder } from "@/server/orders/submitOrder";
 
 const OTHER = "Altceva, descriu mai jos";
-const EMPTY = { name: "", contact: "", type: "", size: "", msg: "" };
 const HOW = [
   ["Trimiți ideea", "și, dacă ai, câteva poze de referință."],
   ["Primești un cod", "cu care urmărești comanda oricând."],
   ["Vorbești cu Markus", "despre detalii, esență și preț."],
   ["Piesa intră în lucru", "și vezi pe site în ce stadiu e."],
 ] as const;
+const NETWORK_ERROR = "Nu am putut trimite cererea. Verifică conexiunea la internet și încearcă din nou.";
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function OrderForm() {
-  const { products } = useStore();
+type Status = "idle" | "submitting" | "error";
+
+/** Message shown under a field, linked to the input for screen readers. */
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <p id={id} className="field-error">
+      {message}
+    </p>
+  );
+}
+
+export function OrderForm({ products }: { products: Product[] }) {
   const { prefill, setTrackCode } = useSite();
-  const [form, setForm] = useState(EMPTY);
-  const [imgs, setImgs] = useState<string[]>([]);
-  const [error, setError] = useState("");
-  const [sent, setSent] = useState<OrderRequest | null>(null);
-  const [fileKey, setFileKey] = useState(0); // remounts the file input after a reset
-  const nameRef = useRef<HTMLInputElement>(null);
-  const contactRef = useRef<HTMLInputElement>(null);
-  const okRef = useRef<HTMLDivElement>(null);
-
   const types = [...products.map((p) => p.name), OTHER];
-  const type = form.type || types[0];
-  const extraType = !types.includes(type) ? type : null; // e.g. "Plăcuță de agățat" from the engraving tool
-  const chosen = products.find((p) => p.name === type);
 
-  // Another section asked to start an order (prefill changed): fill the form.
-  // State is adjusted during render, as React recommends, instead of inside an effect.
+  const form = useForm<OrderFieldsInput, unknown, OrderFields>({
+    resolver: zodResolver(orderFieldsSchema),
+    defaultValues: { ...EMPTY_ORDER_FIELDS, productType: types[0] },
+    mode: "onTouched", // show an error after the visitor leaves a field, not while typing the first letters
+  });
+  const { register, handleSubmit, formState, setError, setFocus, reset, getValues, control } = form;
+  const errors = formState.errors;
+
+  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
+  const [photoError, setPhotoError] = useState("");
+  const [status, setStatus] = useState<Status>("idle");
+  const [serverError, setServerError] = useState("");
+  const [sent, setSent] = useState<ConfirmedOrder | null>(null);
+  const honeypotRef = useRef<HTMLInputElement>(null);
+  const okRef = useRef<HTMLDivElement>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+
+  const productType = useWatch({ control, name: "productType" });
+  const extraType = productType && !types.includes(productType) ? productType : null; // e.g. "Plăcuță de agățat" from the engraving tool
+  const chosen = products.find((p) => p.name === productType);
+  const submitting = status === "submitting";
+
+  // Another section asked to start an order (catalog, Christmas, engraving): leave the
+  // confirmation screen during render, as React recommends, then fill the form in an effect.
   const [seenPrefill, setSeenPrefill] = useState(0);
   if (prefill && prefill.nonce !== seenPrefill) {
     setSeenPrefill(prefill.nonce);
     setSent(null);
-    setForm((f) => ({ ...f, type: prefill.type, msg: prefill.msg }));
   }
-
-  // ...then scroll here and focus the name (side effects only, no state).
   useEffect(() => {
     if (!prefill) return;
-    document.getElementById("comanda")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    reset({ ...getValues(), productType: prefill.type, message: prefill.msg }, { keepErrors: false });
+    document.getElementById("comanda")?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth" });
     if (location.hash !== "#comanda") history.replaceState(null, "", "#comanda");
-    const t = setTimeout(() => nameRef.current?.focus({ preventScroll: true }), 500);
+    const t = setTimeout(() => setFocus("name"), 500);
     return () => clearTimeout(t);
-  }, [prefill]);
+  }, [prefill, reset, getValues, setFocus]);
 
   useEffect(() => {
     if (sent) okRef.current?.focus();
   }, [sent]);
+  useEffect(() => {
+    if (status === "error" && serverError) errorRef.current?.focus();
+  }, [status, serverError]);
 
-  const set = (k: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
-    setForm((f) => ({ ...f, [k]: e.target.value }));
+  const submitValid = async (values: OrderFields) => {
+    setStatus("submitting");
+    setServerError("");
+    setPhotoError("");
 
-  const onFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = [...(e.target.files ?? [])].slice(0, 6);
-    const out: string[] = [];
-    for (const f of files) {
-      try {
-        out.push(await downscaleImage(f, 240));
-      } catch {
-        /* skip unreadable files */
+    const fd = new FormData();
+    (Object.keys(values) as OrderFieldName[]).forEach((k) => fd.append(k, values[k]));
+    photos.forEach((p) => fd.append("images", p.file, p.file.name));
+    fd.append("website", honeypotRef.current?.value ?? "");
+
+    try {
+      const res = await createOrderAction(fd);
+      if (!res.ok) {
+        if (res.fieldErrors) {
+          const entries = Object.entries(res.fieldErrors) as [OrderFieldName, string][];
+          entries.forEach(([k, message]) => setError(k, { type: "server", message }));
+          if (entries[0]) setFocus(entries[0][0]);
+        }
+        if (res.fileError) setPhotoError(res.fileError);
+        setServerError(res.message);
+        setStatus("error");
+        return;
       }
+      // Saved on the server: only now show the confirmation.
+      addConfirmedOrderToDemo({
+        id: res.order.code,
+        date: res.order.createdAt.slice(0, 10),
+        name: res.order.name,
+        contact: res.order.contact,
+        type: res.order.productType,
+        size: res.order.size,
+        msg: res.order.message,
+        imgs: photos.map((p) => p.preview),
+      });
+      setTrackCode(res.order.code);
+      setSent(res.order);
+      setStatus("idle");
+    } catch {
+      setServerError(NETWORK_ERROR);
+      setStatus("error");
     }
-    setImgs(out);
   };
 
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const name = form.name.trim();
-    const contact = form.contact.trim();
-    if (!name) {
-      setError("Scrie-ne numele tău.");
-      nameRef.current?.focus();
-      return;
-    }
-    if (!isValidContact(contact)) {
-      setError("Lasă un email valid sau un număr de telefon, ca Markus să te poată contacta.");
-      contactRef.current?.focus();
-      return;
-    }
-    setError("");
-    const req = addRequest({ name, contact, type, size: form.size.trim(), msg: form.msg.trim(), imgs });
-    setTrackCode(req.id);
-    setSent(req);
+  // Browser-side validation failed: move focus to the first field with an error.
+  const submitInvalid = (invalid: Partial<Record<OrderFieldName, unknown>>) => {
+    const first = (["name", "contact", "productType", "size", "message"] as OrderFieldName[]).find((k) => invalid[k]);
+    if (first) setFocus(first);
   };
+
+  // handleSubmit runs Zod in the browser first; only valid values reach submitValid.
+  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => handleSubmit(submitValid, submitInvalid)(e);
 
   const again = () => {
-    setForm(EMPTY);
-    setImgs([]);
-    setFileKey((k) => k + 1);
+    reset({ ...EMPTY_ORDER_FIELDS, productType: types[0] });
+    setPhotos([]);
+    setPhotoError("");
+    setServerError("");
+    setStatus("idle");
     setSent(null);
-    setTimeout(() => nameRef.current?.focus(), 0);
+    setTimeout(() => setFocus("name"), 0);
   };
+
+  /** aria attributes for an input with a possible error. */
+  const a11y = (k: OrderFieldName) => ({
+    "aria-invalid": errors[k] ? true : undefined,
+    "aria-describedby": errors[k] ? `f-${k}-err` : undefined,
+  });
+  const msgLength = (useWatch({ control, name: "message" }) ?? "").length;
 
   return (
     <section className="band" id="comanda">
@@ -120,8 +172,8 @@ export function OrderForm() {
             <div className="ok" tabIndex={-1} ref={okRef}>
               <b>Mulțumim, {sent.name}!</b>
               <p>
-                Cererea ta a ajuns la atelier. Codul comenzii este <strong>{sent.id}</strong>. Markus te contactează la {sent.contact} ca să discutați
-                detaliile și prețul.
+                Cererea ta a ajuns la atelier. Codul comenzii este <strong>{sent.code}</strong>: păstrează-l ca să urmărești comanda. Markus te
+                contactează la {sent.contact} ca să discutați detaliile și prețul.
               </p>
               <div className="row">
                 <a className="btn" href="#urmarire" style={{ color: "#F4F0E6", borderColor: "#F4F0E6" }}>
@@ -133,72 +185,105 @@ export function OrderForm() {
               </div>
             </div>
           ) : (
-            <form noValidate onSubmit={submit}>
-              <div className="g2">
-                <div>
-                  <label htmlFor="f-name">Nume</label>
-                  <input id="f-name" ref={nameRef} required autoComplete="name" value={form.name} onChange={set("name")} />
+            <form noValidate onSubmit={onSubmit} aria-busy={submitting || undefined}>
+              <fieldset disabled={submitting} className="order-fields">
+                <legend className="sr-only">Cererea ta</legend>
+                <div className="g2">
+                  <div>
+                    <label htmlFor="f-name">Nume</label>
+                    <input id="f-name" autoComplete="name" maxLength={ORDER_LIMITS.name} {...register("name")} {...a11y("name")} />
+                    <FieldError id="f-name-err" message={errors.name?.message} />
+                  </div>
+                  <div>
+                    <label htmlFor="f-contact">Email sau telefon</label>
+                    <input id="f-contact" autoComplete="email" inputMode="email" maxLength={ORDER_LIMITS.contact} {...register("contact")} {...a11y("contact")} />
+                    <FieldError id="f-contact-err" message={errors.contact?.message} />
+                  </div>
                 </div>
-                <div>
-                  <label htmlFor="f-contact">Email sau telefon</label>
-                  <input id="f-contact" ref={contactRef} required autoComplete="email" inputMode="email" value={form.contact} onChange={set("contact")} />
+                <div className="g2">
+                  <div>
+                    <label htmlFor="f-productType">Ce vrei să facem?</label>
+                    <select id="f-productType" {...register("productType")} {...a11y("productType")}>
+                      {extraType && <option>{extraType}</option>}
+                      {types.map((t) => (
+                        <option key={t}>{t}</option>
+                      ))}
+                    </select>
+                    <FieldError id="f-productType-err" message={errors.productType?.message} />
+                  </div>
+                  <div>
+                    <label htmlFor="f-size">Dimensiuni aproximative</label>
+                    <input id="f-size" placeholder="ex. 40 × 25 cm" maxLength={ORDER_LIMITS.size} {...register("size")} {...a11y("size")} />
+                    <FieldError id="f-size-err" message={errors.size?.message} />
+                  </div>
                 </div>
-              </div>
-              <div className="g2">
-                <div>
-                  <label htmlFor="f-type">Ce vrei să facem?</label>
-                  <select id="f-type" value={type} onChange={set("type")}>
-                    {extraType && <option>{extraType}</option>}
-                    {types.map((t) => (
-                      <option key={t}>{t}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="f-size">Dimensiuni aproximative</label>
-                  <input id="f-size" placeholder="ex. 40 × 25 cm" value={form.size} onChange={set("size")} />
-                </div>
-              </div>
 
-              {chosen && (
-                <div className="f3d">
-                  {has3d(chosen) ? (
-                    <Viewer3D key={chosen.id} model={chosen.img} label={chosen.name} compact inline />
-                  ) : (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={imageSrc(chosen.img)} alt={chosen.name} />
-                  )}
-                  <p>
-                    <b>{chosen.name}</b>
-                    {has3d(chosen) ? "Trage de model ca să vezi piesa din toate părțile (model 3D generat cu AI). " : ""}
-                    {chosen.desc}
-                  </p>
+                {chosen && (
+                  <div className="f3d">
+                    {has3d(chosen) ? (
+                      <Viewer3D key={chosen.id} model={chosen.img} label={chosen.name} compact inline />
+                    ) : (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={imageSrc(chosen.img)} alt={chosen.name} />
+                    )}
+                    <p>
+                      <b>{chosen.name}</b>
+                      {has3d(chosen) ? "Trage de model ca să vezi piesa din toate părțile (model 3D generat cu AI). " : ""}
+                      {chosen.desc}
+                    </p>
+                  </div>
+                )}
+
+                <div>
+                  <label htmlFor="f-message">
+                    Detalii: text, model, esență, termen{" "}
+                    <span className="cnt">
+                      {msgLength}/{ORDER_LIMITS.message}
+                    </span>
+                  </label>
+                  <textarea id="f-message" rows={4} maxLength={ORDER_LIMITS.message} {...register("message")} {...a11y("message")} />
+                  <FieldError id="f-message-err" message={errors.message?.message} />
+                </div>
+
+                <ReferencePhotos
+                  photos={photos}
+                  onChange={(p) => {
+                    setPhotos(p);
+                    setPhotoError("");
+                  }}
+                  disabled={submitting}
+                  serverError={photoError}
+                />
+
+                {/* Spam trap: hidden from people and screen readers; bots fill it in. */}
+                <div className="hp" aria-hidden="true">
+                  <label htmlFor="f-website">Website</label>
+                  <input id="f-website" ref={honeypotRef} name="website" type="text" tabIndex={-1} autoComplete="off" />
+                </div>
+              </fieldset>
+
+              {status === "error" && serverError && (
+                <div className="form-error" role="alert" tabIndex={-1} ref={errorRef}>
+                  {serverError}
                 </div>
               )}
 
-              <div>
-                <label htmlFor="f-msg">Detalii: text, model, esență, termen</label>
-                <textarea id="f-msg" rows={4} value={form.msg} onChange={set("msg")} />
-              </div>
-              <div className="drop">
-                <label htmlFor="f-files">Imagini de referință (opțional, maxim 6)</label>
-                <input key={fileKey} type="file" id="f-files" accept="image/*" multiple onChange={onFiles} />
-                <div className="thumbs">
-                  {imgs.map((s, i) => (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img key={i} src={s} alt="Imagine de referință" />
-                  ))}
-                </div>
-              </div>
-              <p role="alert" style={{ color: "#b3402a", fontWeight: 600, minHeight: "1.6em", margin: "8px 0 0" }}>
-                {error}
-              </p>
-              <button className="btn fill" type="submit">
-                Trimite cererea
+              <button className="btn fill submit" type="submit" disabled={submitting}>
+                {submitting ? (
+                  <>
+                    <span className="spinner" aria-hidden="true" /> Se trimite…
+                  </>
+                ) : status === "error" ? (
+                  "Încearcă din nou"
+                ) : (
+                  "Trimite cererea"
+                )}
               </button>
+              <p className="sr-only" role="status" aria-live="polite">
+                {submitting ? "Se trimite cererea" : ""}
+              </p>
             </form>
           )}
-          <p className="note">Prototip: cererea se salvează doar în acest browser și apare în panoul atelierului.</p>
         </div>
 
         <aside className="side">

@@ -1,3 +1,6 @@
+import { getPrisma } from "@/lib/prisma";
+import { CATEGORIES } from "@/lib/catalog";
+import type { Category } from "@/lib/types";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { SiteMotion } from "@/components/motion/SiteMotion";
@@ -14,7 +17,11 @@ import { Story } from "@/components/sections/Story";
 import { Tracking } from "@/components/sections/Tracking";
 
 /** Home page: one long page of sections, linked from the header by #anchors. */
-export default function HomePage() {
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const records = await getPrisma().product.findMany({ orderBy: { id: "asc" } });
+  const products = records.filter((p) => CATEGORIES.includes(p.category as Category)).map((p) => ({ id: p.id, name: p.name, cat: p.category as Category, img: p.image, modelUrl: p.modelUrl, desc: p.description, priceLabel: p.priceLabel }));
   return (
     <SiteProvider>
       <Header />
@@ -23,10 +30,10 @@ export default function HomePage() {
         <Marquee />
         <Christmas />
         <Story />
-        <Catalog />
+        <Catalog products={products} />
         <Engraving />
         <Gallery />
-        <OrderForm />
+        <OrderForm products={products} />
         <Tracking />
         <InstagramBand />
       </main>

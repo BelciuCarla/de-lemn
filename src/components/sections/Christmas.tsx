@@ -13,7 +13,7 @@ export function Christmas() {
       <Beams dark seed={1} />
       <div className="wrap">
         <div className="ph">
-          <Image src="/img/iesle.jpg" alt="Iesle din lemn cu siluete simple, luminată de instalație caldă" width={1000} height={672} />
+          <Image src="/img/iesle.jpg" alt="Iesle din lemn: staul cu stea și siluete, luminate de o instalație caldă" width={1600} height={1069} sizes="(max-width: 860px) 100vw, 50vw" />
         </div>
         <div>
           <span className="kick">Noutate în atelier</span>

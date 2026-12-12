@@ -13,7 +13,9 @@ import { seedState } from "./catalog";
 import type { OrderRequest, OrderStatus, Product, StoreState } from "./types";
 import { todayLocal } from "./validation";
 
-const KEY = "delemn-demo-v2"; // same key as the HTML prototype, so saved demo data still loads
+// v3: the catalog now has the real workshop photos and new products. A new key makes browsers that
+// still hold the old demo catalog start from the new one (demo data only, nothing real is lost).
+const KEY = "delemn-demo-v3";
 
 let state: StoreState | null = null;
 const listeners = new Set<() => void>();
@@ -63,6 +65,17 @@ export function addRequest(data: Omit<OrderRequest, "id" | "date" | "status">): 
   const req: OrderRequest = { ...data, id: `DL-${s.next}`, date: todayLocal(), status: "nou" };
   commit({ ...s, next: s.next + 1, requests: [req, ...s.requests] });
   return req;
+}
+
+/**
+ * TEMPORARY bridge (remove when the admin panel and tracking read from the database):
+ * an order confirmed by the server is also copied into this browser's demo store, so it still
+ * shows up in /admin and in "Unde e comanda mea?" on this device.
+ */
+export function addConfirmedOrderToDemo(order: Pick<OrderRequest, "id" | "date" | "name" | "contact" | "type" | "size" | "msg" | "imgs">) {
+  const s = load();
+  if (s.requests.some((r) => r.id === order.id)) return;
+  commit({ ...s, requests: [{ ...order, status: "nou" }, ...s.requests] });
 }
 
 export function findRequest(code: string): OrderRequest | undefined {
