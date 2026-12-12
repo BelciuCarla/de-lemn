@@ -1,7 +1,7 @@
 /**
  * Contracts between the order flow (Person 3) and the rest of the team.
  *
- * - OrderRepository        → Person 1's Go + PostgreSQL API (POST /orders), see ./httpRepository.ts
+ * - OrderRepository        → Person 1's PostgreSQL database through Prisma, see ./prismaRepository.ts
  * - ReferenceImageStorage  → configured by Person 2 (Supabase Storage); a Supabase version is in ../storage
  * - OrderNotifier          → Person 3 (Resend email), see ../notifications
  *

@@ -34,62 +34,62 @@ Branch: `feat/order-form`
 | `src/server/orders/submitOrder.ts` | Logica de trimitere, testabilă (primește serviciile ca parametru) |
 | `src/server/orders/services.ts` | **Singurul loc** unde se aleg implementările (după variabilele de mediu) |
 | `src/server/orders/code.ts` | Generarea codurilor de comandă |
-| `src/server/orders/httpRepository.ts` | Salvarea comenzii prin API-ul Go (`POST /orders`) |
-| `src/server/orders/memoryRepository.ts` | ⚠️ TEMPORAR: comenzi ținute în memoria serverului, când API-ul Go nu e configurat |
+| `src/server/orders/prismaRepository.ts` | Salvarea comenzii în PostgreSQL prin Prisma (primește clientul Prisma al Persoanei 1) |
+| `src/server/orders/memoryRepository.ts` | ⚠️ TEMPORAR: comenzi ținute în memoria serverului, până se leagă baza de date |
 | `src/server/storage/referenceImages.ts` | Supabase Storage (bucket privat) + fallback local fără upload |
 | `src/server/notifications/*` | Emailul prin Resend (textul e escapat) + fallback în log |
 | `src/app/actions/orders.ts` | Server Action-ul apelat de formular |
 | `src/components/sections/OrderForm.tsx` | Formularul (React Hook Form) |
 | `src/components/order/ReferencePhotos.tsx` | Alegerea, micșorarea și previzualizarea pozelor |
-| `tests/orderSchema.test.ts`, `orderFiles.test.ts`, `submitOrder.test.ts`, `newOrderEmail.test.ts`, `httpRepository.test.ts` | Testele fluxului de comandă |
+| `tests/orderSchema.test.ts`, `orderFiles.test.ts`, `submitOrder.test.ts`, `newOrderEmail.test.ts`, `prismaRepository.test.ts` | Testele fluxului de comandă |
 
-## Contractul cu backend-ul Go (Persoana 1) și cu Persoana 2
+## Contractul cu Persoana 1 (Prisma + PostgreSQL) și cu Persoana 2
 
-Backend-ul e un API REST/JSON în Go + PostgreSQL. Partea de comenzi folosește doar `POST /orders`. Restul rutelor sunt pentru site, admin și urmărire.
+Totul e o singură aplicație Next.js. Baza de date (PostgreSQL pe Supabase) se folosește prin **Prisma**, direct din codul de server, fără un API separat.
 
 ### Cine face ce la o comandă nouă
 | Pas | Unde |
 |---|---|
-| Câmpul anti-spam, validarea câmpurilor și a pozelor | Next.js (acest cod) |
-| Urcarea pozelor în bucket-ul privat `order-references` | Next.js |
-| Generarea codului aleatoriu `DL-XXXXXX` | Next.js |
-| **Validarea din nou, cu aceleași reguli, și salvarea** | **Go** |
-| Emailul către Markus | Next.js (Resend), doar după ce Go a salvat |
+| Câmpul anti-spam, validarea câmpurilor și a pozelor | Persoana 3 (`submitOrder`) |
+| Urcarea pozelor în bucket-ul privat `order-references` | Persoana 3, în bucket-ul configurat de Persoana 2 |
+| Generarea codului aleatoriu `DL-XXXXXX` | Persoana 3 |
+| **Salvarea** | Persoana 3 cheamă `prisma.order.create()` pe clientul Prisma al Persoanei 1 |
+| Emailul către Markus | Persoana 3 (Resend), doar după salvare |
 
-Go **nu** trimite și el email, ca să nu plece de două ori.
+### Ce are nevoie Persoana 3 de la Persoana 1
+1. **Modelul `Order`** în `prisma/schema.prisma`, cu numele de câmpuri din `OrderRequest` (`src/lib/types.ts`), ca adminul și urmărirea să citească aceleași nume:
 
-### `POST /orders`
-Cheile din JSON sunt cele din `OrderRequest` (`src/lib/types.ts`).
-
-Header-e:
-- `Content-Type: application/json`;
-- `Authorization: Bearer <JWT>`, când e setat `INTERNAL_JWT_SECRET`. E același tip de JWT ca la rutele de admin (HS256, `iss: "delemn-nextjs"`, `aud: "delemn-go-api"`, expiră în 60 s), dar cu `sub: "order-form"` și `role: "orders"`. **Propunere pentru Go:** `POST /orders` acceptă doar un JWT valid cu `role` `orders` sau `admin`. Așa, comenzile intră doar prin serverul Next.js, unde sunt câmpul anti-spam și verificarea pozelor, iar Go nu are nevoie de alt secret.
-
-Corpul cererii:
-```json
-{
-  "id": "DL-7K3M9Q",
-  "name": "Ana",
-  "contact": "ana@exemplu.ro",
-  "type": "Iesle din lemn",
-  "size": "60 cm",
-  "msg": "Pentru Crăciun",
-  "imgs": ["2026-12-12/DL-7K3M9Q/1-<uuid>.jpg"]
+```prisma
+model Order {
+  id        String   @id            // codul public aleatoriu, ex. "DL-7K3M9Q"
+  date      String                  // "YYYY-MM-DD", ora României
+  name      String
+  contact   String
+  type      String
+  size      String   @default("")
+  msg       String   @default("")
+  imgs      String[]                // căi în bucket-ul privat, nu URL-uri publice
+  status    String   @default("nou") // "nou" | "discutat" | "în lucru" | "gata"
+  createdAt DateTime @default(now())
 }
 ```
-- `id` e un cod **aleatoriu** propus de Next.js. Go îl salvează ca atare (cheie unică); dacă există deja, răspunde `409`. Dacă Go își generează singur `id`-ul, codul nostru îl folosește pe cel din răspuns.
-- `imgs` sunt **căi** în bucket-ul privat `order-references`, nu URL-uri publice. Doar în dezvoltare, fără Supabase, pot fi `data:image/...`.
-- `date` și `status` le pune Go (`YYYY-MM-DD`, `nou`).
+   Dacă Persoana 1 alege alte nume sau un `enum` pentru `status`, se schimbă doar `src/server/orders/prismaRepository.ts`. Un `enum` nu poate conține spații, deci `în lucru` ar deveni de exemplu `in_lucru`; codul acceptă deja varianta asta.
+2. **Clientul Prisma exportat** dintr-un fișier de server, de exemplu `src/server/db.ts` cu `export const prisma = …`.
+3. Apoi, în `src/server/orders/services.ts` (marcat cu `TODO(Persoana 1)`):
+   ```ts
+   import { prisma } from "@/server/db";
+   const repository = prismaOrderRepository(prisma);
+   ```
+   `prismaRepository.ts` nu importă Prisma singur: primește clientul ca parametru. De aceea codul Persoanei 3 nu atinge schema și nu intră în conflict cu munca Persoanei 1.
 
-Răspuns `201`, cel puțin:
-```json
-{ "id": "DL-7K3M9Q", "date": "2026-12-12", "type": "Iesle din lemn", "status": "nou" }
-```
+### Ce scrie Persoana 3 în baza de date
+- `id`: codul aleatoriu generat de Persoana 3. Dacă există deja, Prisma aruncă o eroare, iar clientul primește „încearcă din nou”.
+- `date`: data în ora României.
+- `imgs`: **căi** în bucket-ul privat. Doar în dezvoltare, fără Supabase, pot fi `data:image/...`.
+- `status` și `createdAt` vin din valorile implicite ale bazei de date.
 
-Erori: `{ "error": "Mesaj descriptiv" }`, cu status HTTP: `400`, `401`, `403`, `409`, `500`.
-
-### Regulile de validare (aceleași ca în `src/lib/orders/schema.ts`)
-Textele se curăță de spații la capete înainte de verificare.
+### Regulile de validare (`src/lib/orders/schema.ts`)
+Le aplică Persoana 3 înainte de salvare, în browser și pe server. Tabelul e pentru cine afișează sau editează comenzile.
 
 | Câmp | Obligatoriu | Maxim caractere | Altele |
 |---|---|---|---|
@@ -101,10 +101,10 @@ Textele se curăță de spații la capete înainte de verificare.
 | `imgs` | nu | maxim 6 elemente | |
 
 ### Stadiile comenzii
-Valorile din API sunt cele din `src/lib/types.ts`: `nou`, `discutat`, `în lucru`, `gata`. Codul acceptă și variantele fără diacritice (`new`, `discussed`, `in_progress`, `ready`).
+Valorile sunt cele din `src/lib/types.ts`: `nou`, `discutat`, `în lucru`, `gata`.
 
 ### Pentru Persoana 4 (urmărire)
-- `GET /orders/:code` întoarce **doar** `id`, `date`, `type` și `status`. Nu întoarce numele, contactul, mesajul sau pozele.
+- Căutarea după cod întoarce **doar** `id`, `date`, `type` și `status` (de exemplu cu `select` în Prisma). Nu întoarce numele, contactul, mesajul sau pozele.
 - Codurile noi au forma `DL-XXXXXX` (vezi `ORDER_CODE_PATTERN` în `src/server/orders/code.ts`). Sunt aleatorii, ca să nu poată fi ghicite. Codurile vechi din demo (`DL-1001`) pot rămâne valide; căutarea nu ține cont de litere mari sau mici.
 
 ### Pentru Persoana 2 (fișiere și admin)
@@ -112,7 +112,7 @@ Valorile din API sunt cele din `src/lib/types.ts`: `nou`, `discutat`, `în lucru
 - Pune `SUPABASE_URL` și `SUPABASE_SERVICE_ROLE_KEY` în `.env.local` și în Vercel.
 - Pozele de produs și fișierele `.glb` pot sta într-un bucket public, cu URL-uri `https://` salvate în baza de date. Pozele clienților **nu**: în admin se afișează cu `getReferenceImageUrl(path)` din `src/server/storage/referenceImages.ts`, care dă un link semnat, valabil 1 oră.
 - `src/lib/catalog.ts` și `src/components/admin/RequestsList.tsx` trebuie să accepte și URL-uri `https://`, nu doar `data:image/` și cheile locale.
-- Când adminul citește din API, se poate șterge `addConfirmedOrderToDemo` din `src/lib/store.ts`.
+- Când adminul citește din baza de date (Prisma), se poate șterge `addConfirmedOrderToDemo` din `src/lib/store.ts`.
 
 ## Configurare locală
 
@@ -122,9 +122,8 @@ npm install
 npm run dev
 ```
 
-Pentru salvarea în baza de date, pune în `.env.local`:
-- `GO_API_URL`, adresa API-ului Go, de exemplu `http://localhost:8080`;
-- `INTERNAL_JWT_SECRET`, același secret pe care îl are și Go.
+Pentru salvarea în baza de date:
+- `DATABASE_URL`, pe care îl stabilește Persoana 1, după ce leagă clientul Prisma în `services.ts`.
 
 Fără variabile, totul merge în **mod temporar**:
 - comenzile stau în memoria serverului;
