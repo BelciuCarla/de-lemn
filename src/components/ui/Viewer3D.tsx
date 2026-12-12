@@ -13,11 +13,16 @@ type Props = {
   label: string;
   /** Small inline preview: no badge, no help bar. */
   compact?: boolean;
+  /**
+   * Viewer sits inside the page (not in the dialog): on touch screens a vertical swipe keeps
+   * scrolling the page and a horizontal swipe turns the model. The 3D dialog rotates freely.
+   */
+  inline?: boolean;
   className?: string;
 };
 
 /** A 3D model you can turn in any direction (drag), zoom (pinch / wheel) and pan (two fingers). */
-export function Viewer3D({ model, label, compact = false, className = "" }: Props) {
+export function Viewer3D({ model, label, compact = false, inline = false, className = "" }: Props) {
   const ref = useRef<HTMLElement & { cameraOrbit?: string; cameraTarget?: string; fieldOfView?: string }>(null);
   const orbit = MODEL_ORBIT[model] ?? DEFAULT_ORBIT;
 
@@ -40,7 +45,7 @@ export function Viewer3D({ model, label, compact = false, className = "" }: Prop
         src={modelSrc(model)}
         alt={`${label} în 3D`}
         camera-controls
-        touch-action="none"
+        touch-action={inline ? "pan-y" : "none"}
         auto-rotate
         auto-rotate-delay="1500"
         rotation-per-second="18deg"
@@ -63,7 +68,7 @@ export function Viewer3D({ model, label, compact = false, className = "" }: Prop
           <span className="ai">Model 3D generat cu AI</span>
           <div className="tip">
             <span className="lg">Trage: rotești în orice direcție · ciupește/rotița: zoom · 2 degete: muți</span>
-            <span className="sm">Trage cu degetul · ciupește: zoom</span>
+            <span className="sm">{inline ? "Glisează stânga-dreapta: rotești · ciupește: zoom" : "Trage cu degetul · ciupește: zoom"}</span>
             <button type="button" onClick={reset}>
               Vedere inițială
             </button>

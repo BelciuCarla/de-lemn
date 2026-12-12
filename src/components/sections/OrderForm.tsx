@@ -101,7 +101,7 @@ export function OrderForm() {
   return (
     <section className="band" id="comanda">
       <Beams seed={6} />
-      <div className="wrap two" style={{ gridTemplateColumns: "minmax(0,1.4fr) minmax(0,1fr)", alignItems: "start" }}>
+      <div className="wrap two order-grid">
         <div>
           <h2>
             <SplitWords text="Comandă o piesă unicat" />
@@ -157,7 +157,7 @@ export function OrderForm() {
               {chosen && (
                 <div className="f3d">
                   {has3d(chosen) ? (
-                    <Viewer3D key={chosen.id} model={chosen.img} label={chosen.name} compact />
+                    <Viewer3D key={chosen.id} model={chosen.img} label={chosen.name} compact inline />
                   ) : (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={imageSrc(chosen.img)} alt={chosen.name} />

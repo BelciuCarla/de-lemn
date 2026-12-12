@@ -21,7 +21,7 @@ function SketchCompare() {
       <Image src="/img/stand.jpg" alt="Noptieră din stejar cu sertar și panou cu lamele" width={1000} height={672} />
       <div className="sk">
         <Image src="/img/stand_sketch.jpg" alt="" width={1000} height={672} />
-        <svg viewBox="0 0 1000 672" aria-hidden="true">
+        <svg viewBox="0 0 1000 672" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <g fill="none" stroke="#996D45" strokeWidth="2">
             <path d="M300 548H696M300 538v20M696 538v20M736 215V640M726 215h20M726 640h20" />
           </g>
@@ -97,7 +97,7 @@ export function Story() {
             ? "Rotește noptiera în orice direcție ca să vezi spatele, lateralele și dedesubtul."
             : "Trage de mâner sau apasă pe imagine: desenul devine noptiera finită."}
         </p>
-        {mode3d ? <Viewer3D model="stand" label="Noptieră cu lamele" className="big" /> : <SketchCompare />}
+        {mode3d ? <Viewer3D model="stand" label="Noptieră cu lamele" className="big" inline /> : <SketchCompare />}
       </div>
     </section>
   );

@@ -27,7 +27,7 @@ function ProductCard({ p }: { p: Product }) {
         <p>{p.desc}</p>
         <div className="ft">
           <span className="pr">Preț la cerere</span>
-          <button type="button" className="btn" onClick={() => requestOrder(p.name)}>
+          <button type="button" className="btn ask" onClick={() => requestOrder(p.name)}>
             Cere ofertă
           </button>
         </div>

@@ -38,6 +38,7 @@ Other scripts:
   - order tracking
 - **Admin `/admin`**, the owner's panel: change order status, add / edit / delete products (with undo), reset the demo data.
 - **3D models**: drag to rotate in any direction, pinch or scroll to zoom, two fingers to pan.
+- **Responsive**: phone (≤600px: 2-column catalog, square sketch slider, single-column forms), tablet portrait (601–860px: 3-column catalog) and tablet landscape (861–1024px), desktop above. Touch targets are at least ~42px. Inline 3D viewers let a vertical swipe scroll the page; the 3D dialog rotates freely.
 - **Animations**: GSAP + ScrollTrigger, including subtle wooden beams in the background. All motion is off when the visitor's system asks for reduced motion.
 
 ## Project structure

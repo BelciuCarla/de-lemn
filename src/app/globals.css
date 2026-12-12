@@ -256,3 +256,64 @@ dialog.dlg::backdrop{background:#211C18b3}
 
 /* fewer beams on small screens */
 @media(max-width:700px){.beam:nth-child(n+4){display:none}}
+
+/* ===================== responsive: tablet & phone ===================== */
+/* order section: form + side box (was an inline style, which beat the media query) */
+.order-grid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}
+@media(max-width:860px){.order-grid{grid-template-columns:1fr}}
+
+/* option labels in the engraving tool: never below 13px */
+.opts small{font-size:13px}
+
+/* tablets (portrait, 601–1024px) */
+@media(min-width:601px) and (max-width:1024px){
+  .band{padding-left:max(4vw,24px);padding-right:max(4vw,24px)}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+  .hero .art{max-width:380px}
+  .opts.fonts{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .xmas .wrap{gap:32px}
+}
+/* tablets, landscape 861–1024px: keep two columns but give the hero text more room */
+@media(min-width:861px) and (max-width:1024px){
+  .hero{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+  .cfg{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+  .nav{gap:10px}.links a{padding:10px 9px;font-size:14px}
+  .opts.fonts{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* phones (≤600px) */
+@media(max-width:600px){
+  h1{font-size:clamp(34px,9vw,42px)}
+  .band{padding-block:clamp(36px,10vw,56px)}
+  .lead{font-size:17px}
+  .row .btn{flex:1 1 auto;justify-content:center}
+  .facts{gap:18px 26px}
+  .tag{position:relative;left:auto;bottom:auto;margin:-28px auto 0;max-width:280px;text-align:center}
+
+  /* catalog: two compact cards per row instead of one very long column */
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .card{border-radius:14px}
+  .card .tx{padding:10px 12px 12px;gap:4px}
+  .card .cat{font-size:13px}
+  .card h3{font-size:19px;line-height:1.1}
+  .card p{display:none}
+  .card .ft{margin-top:6px;flex-direction:column;align-items:stretch;gap:6px}
+  .card .pr{font-size:13px}
+  .card .ask{justify-content:center;padding:8px 10px;font-size:14px;min-height:44px}
+  .card .ph .b3{right:6px;top:6px;padding:8px 12px;min-height:42px;font-size:14px}
+  .chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding-inline:16px;scrollbar-width:none}
+  .chips button{flex:none}
+
+  /* sketch → piece slider: taller, so it is easy to drag with a finger */
+  .ba{aspect-ratio:1/1}
+  .ba img{object-fit:cover}
+  .ba .hd::after{width:48px;height:48px}
+
+  .steps li{padding:14px}
+  .gal figure{flex-basis:85%}
+  .side{padding:20px}
+  .tl{gap:6px}
+  .f3d .m3,.f3d img{aspect-ratio:16/10}
+  footer svg.full{width:130px;height:130px;margin:0 auto}
+  footer .wrap{text-align:center}
+}
