@@ -65,6 +65,17 @@ export function addRequest(data: Omit<OrderRequest, "id" | "date" | "status">): 
   return req;
 }
 
+/**
+ * TEMPORARY bridge (remove when the admin panel and tracking read from the database):
+ * an order confirmed by the server is also copied into this browser's demo store, so it still
+ * shows up in /admin and in "Unde e comanda mea?" on this device.
+ */
+export function addConfirmedOrderToDemo(order: Pick<OrderRequest, "id" | "date" | "name" | "contact" | "type" | "size" | "msg" | "imgs">) {
+  const s = load();
+  if (s.requests.some((r) => r.id === order.id)) return;
+  commit({ ...s, requests: [{ ...order, status: "nou" }, ...s.requests] });
+}
+
 export function findRequest(code: string): OrderRequest | undefined {
   return load().requests.find((r) => r.id === code.trim().toUpperCase());
 }
