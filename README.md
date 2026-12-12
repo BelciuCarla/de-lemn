@@ -84,6 +84,10 @@ tests/                        Unit tests (Vitest)
 7. **Third-party libraries in React.** GSAP runs inside `gsap.context()` and is reverted on unmount (`SiteMotion.tsx`). The `<model-viewer>` web component is loaded only in the browser with a dynamic `import()` (`Viewer3D.tsx`).
 8. **next/font and next/image.** Fonts are self-hosted at build time. Photos are resized and served in modern formats automatically.
 
+## Order flow (Person 3)
+
+The order form validates with React Hook Form + Zod, shrinks reference photos in the browser and sends everything to a Server Action that uploads the photos (Supabase Storage), saves the order and emails the workshop (Resend). See [docs/persoana-3-comenzi.md](docs/persoana-3-comenzi.md) for the contracts with the database and storage work, and `.env.example` for the variables.
+
 ## Data: what is real and what is demo
 
 - **Orders and products are stored in the visitor's browser** (`localStorage`, key `delemn-demo-v2`), exactly like the HTML prototype. Orders do **not** reach the workshop yet.
