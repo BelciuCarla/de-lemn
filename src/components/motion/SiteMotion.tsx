@@ -36,16 +36,15 @@ export function SiteMotion() {
       gsap.from("#gal figure", { x: 80, opacity: 0, duration: 0.9, ease: "power3.out", stagger: 0.1, scrollTrigger: { trigger: "#gal", start: "top 88%", once: true } });
       gsap.from("#comanda .side", { y: 30, opacity: 0, duration: 0.8, ease: "power3.out", scrollTrigger: { trigger: "#comanda", start: "top 75%", once: true } });
 
-      /* background beams: slide in, hold, slide out while each section scrolls past */
+      /* background beams: a slow, gentle drift and a slight turn while each section scrolls past */
       gsap.utils.toArray<HTMLElement>(".site .band, footer.band").forEach((band) => {
-        const tl = gsap.timeline({ scrollTrigger: { trigger: band, start: "top bottom", end: "bottom top", scrub: 1.4 } });
-        band.querySelectorAll<HTMLElement>(".beam").forEach((b, i) => {
-          const r = +b.dataset.r!, d = +b.dataset.d!, o = +b.dataset.o!, v = b.classList.contains("v");
-          const from = v ? { y: 120 * d, scaleY: 0.3 } : { x: 160 * d, scaleX: 0.35 };
-          const mid = v ? { y: 0, scaleY: 1 } : { x: 0, scaleX: 1 };
-          const to = v ? { y: -120 * d, scaleY: 0.5 } : { x: -160 * d, scaleX: 0.6 };
-          gsap.set(b, { opacity: 0, rotation: r, ...from });
-          tl.to(b, { opacity: o, ...mid, duration: 0.5, ease: "sine.out" }, i * 0.07).to(b, { opacity: 0, ...to, duration: 0.45, ease: "sine.in" }, 0.5 + i * 0.07);
+        band.querySelectorAll<HTMLElement>(".beam-pair").forEach((pair) => {
+          const d = Number(pair.dataset.d) || 1;
+          gsap.fromTo(
+            pair,
+            { y: 50 * d, rotation: `-=${1.5 * d}` },
+            { y: -50 * d, rotation: `+=${3 * d}`, ease: "none", scrollTrigger: { trigger: band, start: "top bottom", end: "bottom top", scrub: 1.6 } },
+          );
         });
       });
 

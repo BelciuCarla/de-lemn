@@ -236,15 +236,26 @@ dialog.dlg::backdrop{background:#211C18b3}
 .m3 .tip .sm{display:none}
 @media(max-width:600px){.m3 .tip .lg{display:none}.m3 .tip .sm{display:inline}.dlg{padding:14px}.dlg .m3{aspect-ratio:1/1.05}.m3.big{aspect-ratio:1/1}}
 
-/* background beams */
+/* background beams: soft, colourless shadows of square timber beams lying in pairs */
 .site .band,footer.band{position:relative;overflow:clip}
 .site .band>:not(.beams),footer.band>:not(.beams){position:relative;z-index:1}
-.beams{position:absolute;inset:0;pointer-events:none;z-index:0}
-.beam{position:absolute;border-radius:4px;opacity:.05;transform-origin:50% 50%;will-change:transform,opacity;
- background:repeating-linear-gradient(90deg,transparent 0 26px,rgb(0 0 0/.07) 26px 27px,transparent 27px 61px,rgb(255 255 255/.06) 61px 62px),linear-gradient(180deg,var(--bc) 0,color-mix(in srgb,var(--bc) 70%,#000) 100%);
- box-shadow:inset 0 1px 0 rgb(255 255 255/.12)}
-.beam.v{background:repeating-linear-gradient(0deg,transparent 0 26px,rgb(0 0 0/.07) 26px 27px,transparent 27px 61px,rgb(255 255 255/.06) 61px 62px),linear-gradient(90deg,var(--bc),color-mix(in srgb,var(--bc) 70%,#000))}
-@media(prefers-reduced-motion:reduce){.beam{opacity:.05!important;transform:none!important}}
+.beams{position:absolute;inset:0;pointer-events:none;z-index:0;--shade:.09}
+.beams.dark{--shade:.32}
+/* on a dark page a shadow must be denser to show at all */
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .beams{--shade:.32}}
+:root[data-theme=dark] .beams{--shade:.32}
+.beam-pair{position:absolute;opacity:var(--shade);transform-origin:50% 50%;will-change:transform;filter:blur(1.2px)}
+.beam{position:relative;display:block;height:var(--t);border-radius:3px;
+ /* top face (lighter) and side face (darker), with faint lengthwise grain */
+ background:
+  repeating-linear-gradient(180deg,transparent 0 6px,rgb(0 0 0/.18) 6px 7px,transparent 7px 13px,rgb(0 0 0/.1) 13px 14px),
+  linear-gradient(180deg,rgb(0 0 0/.5) 0,rgb(0 0 0/.62) 58%,rgb(0 0 0/.9) 59%,#000 100%);
+ box-shadow:0 calc(var(--t)*.45) calc(var(--t)*.6) rgb(0 0 0/.55)}
+/* sawn end of the beam, with its growth rings */
+.beam::after{content:"";position:absolute;left:0;top:0;bottom:0;width:calc(var(--t)*.55);border-radius:3px 0 0 3px;
+ background:repeating-radial-gradient(circle at 30% 120%,rgb(0 0 0/.95) 0 5px,rgb(0 0 0/.75) 5px 9px)}
+.beam.b2{width:86%;margin:calc(var(--t)*.22) 0 0 9%}
+@media(prefers-reduced-motion:reduce){.beam-pair{transform:none!important}}
 
 /* motion */
 .mq{background:#211C18;color:#D1B997;overflow:hidden;padding:16px 0;white-space:nowrap;border-bottom:1px solid #3a2f26}
@@ -255,8 +266,8 @@ dialog.dlg::backdrop{background:#211C18b3}
 .w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.12em;margin-bottom:-.12em}.w>span{display:inline-block}
 @media(prefers-reduced-motion:reduce){.spin,.mq-t{animation:none}html{scroll-behavior:auto}.logo svg,.card .ph img{transition:none}}
 
-/* fewer beams on small screens */
-@media(max-width:700px){.beam:nth-child(n+4){display:none}}
+/* one pair of beams per section on small screens */
+@media(max-width:700px){.beam-pair:nth-child(n+2){display:none}.beam-pair{width:120vw!important}}
 
 /* ===================== responsive: tablet & phone ===================== */
 /* order section: form + side box (was an inline style, which beat the media query) */
