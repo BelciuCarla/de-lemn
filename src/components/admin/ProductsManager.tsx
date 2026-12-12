@@ -1,29 +1,83 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import { CATEGORIES, IMAGE_LIBRARY, imageSrc, isLibraryImage } from "@/lib/catalog";
-import { downscaleImage } from "@/lib/image";
-import { deleteProduct, saveProduct, useStore } from "@/lib/store";
+import { optimizeImageForUpload } from "@/lib/image";
 import type { Category, ImageKey, Product } from "@/lib/types";
 
 type Draft = Omit<Product, "id"> & { id: number }; // id 0 = new product
 
-function ProductForm({ draft, onDone, toast }: { draft: Draft; onDone: () => void; toast: (t: string) => void }) {
+async function uploadAsset(file: File, kind: "image" | "model"): Promise<string> {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("kind", kind);
+
+  const res = await fetch("/api/admin/upload", { method: "POST", body: formData });
+  const data = (await res.json()) as { url?: string; error?: string };
+  if (!res.ok || !data.url) {
+    throw new Error(data.error || "Încărcarea fișierului a eșuat.");
+  }
+  return data.url;
+}
+
+function ProductForm({
+  draft,
+  onSaved,
+  onDone,
+  toast,
+}: {
+  draft: Draft;
+  onSaved: (product: Product, isNew: boolean) => void;
+  onDone: () => void;
+  toast: (t: string) => void;
+}) {
   const [d, setD] = useState(draft);
   const [upload, setUpload] = useState<string | null>(isLibraryImage(draft.img) ? null : draft.img);
+  const [uploadingImg, setUploadingImg] = useState(false);
+  const [uploadingModel, setUploadingModel] = useState(false);
+  const [saving, setSaving] = useState(false);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
 
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!d.name.trim() || saving || uploadingImg || uploadingModel) return;
+
+    setSaving(true);
+    try {
+      const payload = {
+        name: d.name.trim(),
+        cat: d.cat,
+        desc: d.desc.trim(),
+        img: upload ?? d.img,
+        modelUrl: d.modelUrl || null,
+      };
+      const isNew = !d.id;
+      const endpoint = isNew ? "/api/admin/products" : `/api/admin/products/${d.id}`;
+      const method = isNew ? "POST" : "PUT";
+
+      const res = await fetch(endpoint, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json()) as { product?: Product; error?: string };
+      if (!res.ok || !data.product) {
+        toast(data.error || "Nu am putut salva produsul.");
+        return;
+      }
+
+      onSaved(data.product, isNew);
+      toast("Produs salvat");
+      onDone();
+    } catch {
+      toast("Eroare de rețea la salvarea produsului.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
-    <form
-      className="edit"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!d.name.trim()) return;
-        saveProduct({ ...d, name: d.name.trim(), desc: d.desc.trim(), img: upload ?? d.img, id: d.id || undefined });
-        toast("Produs salvat");
-        onDone();
-      }}
-    >
+    <form className="edit" onSubmit={handleSubmit}>
       <h3>{d.id ? "Editează produsul" : "Produs nou"}</h3>
       <div className="g2">
         <div>
@@ -64,29 +118,74 @@ function ProductForm({ draft, onDone, toast }: { draft: Draft; onDone: () => voi
             ))}
           </select>
           <label htmlFor="p-file" style={{ marginTop: 10 }}>
-            sau încarcă o poză
+            sau încarcă o poză (JPG/PNG/WebP, max 5 MB)
           </label>
           <input
             type="file"
             id="p-file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp"
+            disabled={uploadingImg}
             onChange={async (e) => {
               const f = e.target.files?.[0];
               if (!f) return;
+              setUploadingImg(true);
               try {
-                setUpload(await downscaleImage(f, 800));
-              } catch {
-                toast("Nu am putut citi poza");
+                const optimized = await optimizeImageForUpload(f, 1400);
+                const url = await uploadAsset(optimized, "image");
+                setUpload(url);
+                toast("Poza a fost încărcată");
+              } catch (err) {
+                toast(err instanceof Error ? err.message : "Nu am putut încărca poza");
+              } finally {
+                setUploadingImg(false);
               }
             }}
           />
+          <label htmlFor="p-model" style={{ marginTop: 10 }}>
+            Model 3D opțional (.glb, max 25 MB)
+          </label>
+          <input
+            type="file"
+            id="p-model"
+            accept=".glb,model/gltf-binary"
+            disabled={uploadingModel}
+            onChange={async (e) => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              setUploadingModel(true);
+              try {
+                if (f.size > 5 * 1024 * 1024) {
+                  toast("Model mare (> 5 MB) — recomandăm compresie Draco pentru încărcare rapidă.");
+                }
+                const url = await uploadAsset(f, "model");
+                set("modelUrl", url);
+                toast("Modelul 3D a fost încărcat");
+              } catch (err) {
+                toast(err instanceof Error ? err.message : "Nu am putut încărca modelul 3D");
+              } finally {
+                setUploadingModel(false);
+              }
+            }}
+          />
+          {d.modelUrl && (
+            <div className="note" style={{ marginTop: 6 }}>
+              Model 3D atașat.{" "}
+              <button
+                type="button"
+                style={{ minHeight: 28, padding: "2px 10px", fontSize: 12 }}
+                onClick={() => set("modelUrl", null)}
+              >
+                Elimină modelul 3D
+              </button>
+            </div>
+          )}
         </div>
       </div>
       <div className="row" style={{ marginTop: 16 }}>
-        <button className="btn fill" type="submit">
-          Salvează
+        <button className="btn fill" type="submit" disabled={saving || uploadingImg || uploadingModel}>
+          {saving ? "Se salvează..." : "Salvează"}
         </button>
-        <button className="btn" type="button" onClick={onDone}>
+        <button className="btn" type="button" onClick={onDone} disabled={saving}>
           Renunță
         </button>
       </div>
@@ -94,31 +193,90 @@ function ProductForm({ draft, onDone, toast }: { draft: Draft; onDone: () => voi
   );
 }
 
-export function ProductsManager({ toast }: { toast: (text: string, undo?: () => void) => void }) {
-  const { products } = useStore();
+export function ProductsManager({
+  products,
+  setProducts,
+  toast,
+}: {
+  products: Product[];
+  setProducts: Dispatch<SetStateAction<Product[]>>;
+  toast: (text: string, undo?: () => void) => void;
+}) {
   const [editing, setEditing] = useState<Draft | null>(null);
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+
+  async function handleDelete(p: Product) {
+    setBusyId(p.id);
+    setConfirmDeleteId(null);
+    try {
+      const res = await fetch(`/api/admin/products/${p.id}`, { method: "DELETE" });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        toast(data.error || "Nu am putut șterge produsul.");
+        return;
+      }
+      setProducts((prev) => prev.filter((item) => item.id !== p.id));
+      toast(`„${p.name}” a fost șters`);
+    } catch {
+      toast("Eroare de rețea la ștergerea produsului.");
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   return (
     <div>
-      <button type="button" className="btn fill" style={{ marginBottom: 16 }} onClick={() => setEditing({ id: 0, name: "", cat: CATEGORIES[0], img: "board", desc: "" })}>
+      <button
+        type="button"
+        className="btn fill"
+        style={{ marginBottom: 16 }}
+        onClick={() => setEditing({ id: 0, name: "", cat: CATEGORIES[0], img: "board", modelUrl: null, desc: "" })}
+      >
         + Adaugă produs
       </button>
-      {editing && <ProductForm key={editing.id} draft={editing} onDone={() => setEditing(null)} toast={toast} />}
+      {editing && (
+        <ProductForm
+          key={editing.id}
+          draft={editing}
+          onSaved={(saved, isNew) => {
+            setProducts((prev) =>
+              isNew ? [...prev, saved] : prev.map((item) => (item.id === saved.id ? saved : item)),
+            );
+          }}
+          onDone={() => setEditing(null)}
+          toast={toast}
+        />
+      )}
       {products.map((p) => (
         <div className="prow" key={p.id}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={imageSrc(p.img)} alt="" />
           <div>
             <b>{p.name}</b>
-            <div style={{ fontSize: 13, color: "var(--soft)" }}>{p.cat}</div>
+            <div style={{ fontSize: 13, color: "var(--soft)" }}>
+              {p.cat}
+              {p.modelUrl ? " · 3D personalizat" : ""}
+            </div>
           </div>
           <div className="b">
-            <button type="button" onClick={() => setEditing({ ...p })}>
+            <button type="button" onClick={() => setEditing({ ...p })} disabled={busyId === p.id}>
               Editează
             </button>
-            <button type="button" onClick={() => toast(`„${p.name}” a fost șters`, deleteProduct(p.id))}>
-              Șterge
-            </button>
+            {confirmDeleteId === p.id ? (
+              <>
+                <button type="button" className="fill" onClick={() => handleDelete(p)} disabled={busyId === p.id}>
+                  {busyId === p.id ? "Se șterge..." : "Confirmă ștergerea"}
+                </button>
+                <button type="button" onClick={() => setConfirmDeleteId(null)} disabled={busyId === p.id}>
+                  Anulează
+                </button>
+              </>
+            ) : (
+              <button type="button" onClick={() => setConfirmDeleteId(p.id)} disabled={busyId === p.id}>
+                Șterge
+              </button>
+            )}
           </div>
         </div>
       ))}

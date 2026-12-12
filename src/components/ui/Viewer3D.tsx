@@ -11,6 +11,8 @@ type Props = {
   /** Model key, e.g. "stand" → /models/stand.glb */
   model: string;
   label: string;
+  /** Optional poster image URL shown immediately while the 3D model downloads. */
+  poster?: string;
   /** Small inline preview: no badge, no help bar. */
   compact?: boolean;
   /**
@@ -22,7 +24,7 @@ type Props = {
 };
 
 /** A 3D model you can turn in any direction (drag), zoom (pinch / wheel) and pan (two fingers). */
-export function Viewer3D({ model, label, compact = false, inline = false, className = "" }: Props) {
+export function Viewer3D({ model, label, poster, compact = false, inline = false, className = "" }: Props) {
   const ref = useRef<HTMLElement & { cameraOrbit?: string; cameraTarget?: string; fieldOfView?: string }>(null);
   const orbit = MODEL_ORBIT[model] ?? DEFAULT_ORBIT;
 
@@ -43,6 +45,7 @@ export function Viewer3D({ model, label, compact = false, inline = false, classN
       <model-viewer
         ref={ref}
         src={modelSrc(model)}
+        poster={poster}
         alt={`${label} în 3D`}
         camera-controls
         touch-action={inline ? "pan-y" : "none"}

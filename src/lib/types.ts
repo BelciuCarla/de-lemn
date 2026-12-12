@@ -11,8 +11,10 @@ export interface Product {
   id: number;
   name: string;
   cat: Category;
-  /** An ImageKey from the library, or a data: URL for a photo uploaded in the admin panel. */
+  /** An ImageKey from the library, a Supabase Storage URL, or a data: URL. */
   img: ImageKey | string;
+  /** Optional URL of an uploaded .glb 3D model in storage. */
+  modelUrl?: string | null;
   desc: string;
 }
 

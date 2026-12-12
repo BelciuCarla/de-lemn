@@ -40,14 +40,28 @@ export const DEFAULT_ORBIT = "-30deg 72deg auto";
 
 export const isLibraryImage = (img: string): img is ImageKey => img in IMAGE_LIBRARY;
 
-/** URL of a product photo: a library file, or an uploaded data: URL. */
+/** URL of a product photo: a library file, an external storage URL, or a data: URL. */
 export function imageSrc(img: string | undefined): string {
-  if (img && img.startsWith("data:image/")) return img;
+  if (img && (img.startsWith("data:image/") || img.startsWith("https://") || img.startsWith("http://"))) {
+    return img;
+  }
   return `/img/${img && isLibraryImage(img) ? img : "board"}.jpg`;
 }
 
-export const has3d = (p?: Pick<Product, "img"> | null) => !!p && MODEL_KEYS.has(p.img);
-export const modelSrc = (key: string) => `/models/${key}.glb`;
+export const has3d = (p?: Pick<Product, "img" | "modelUrl"> | null) =>
+  !!p && (!!p.modelUrl || MODEL_KEYS.has(p.img));
+
+export function modelSrc(keyOrUrl: string): string {
+  if (
+    keyOrUrl.startsWith("https://") ||
+    keyOrUrl.startsWith("http://") ||
+    keyOrUrl.startsWith("/") ||
+    keyOrUrl.startsWith("data:")
+  ) {
+    return keyOrUrl;
+  }
+  return `/models/${keyOrUrl}.glb`;
+}
 
 export const STATUSES: OrderStatus[] = ["nou", "discutat", "în lucru", "gata"];
 export const STATUS_LABEL: Record<OrderStatus, string> = {
