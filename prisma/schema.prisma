@@ -8,10 +8,10 @@ datasource db {
 }
 
 enum OrderStatus {
-  NEW
-  DISCUSSED
-  IN_PROGRESS
-  READY
+  nou      @map("NEW")
+  discutat @map("DISCUSSED")
+  in_lucru @map("IN_PROGRESS")
+  gata     @map("READY")
 }
 
 model Product {
@@ -27,13 +27,14 @@ model Product {
 
 model Order {
   id        String      @id
+  date      String      @default("")
   name      String
   contact   String
   type      String
   size      String      @default("")
   msg       String      @default("") @map("message") @db.Text
   imgs      String[]    @default([]) @map("images")
-  status    OrderStatus @default(NEW)
+  status    OrderStatus @default(nou)
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
 }
