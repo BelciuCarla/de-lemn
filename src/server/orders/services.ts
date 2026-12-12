@@ -18,13 +18,13 @@ export function getOrderServices(): OrderServices {
   const resendCfg = readResendConfig();
   const apiCfg = readOrdersApiConfig();
 
-  // Person 1's Go API when ORDERS_API_URL + ORDERS_API_INTERNAL_KEY are set; server memory otherwise.
+  // Person 1's Go API when GO_API_URL is set; server memory otherwise.
   const repository = apiCfg ? httpOrderRepository(apiCfg) : memoryOrderRepository;
   const storage = storageCfg ? supabaseReferenceStorage(storageCfg) : inlineReferenceStorage;
   const notifier = resendCfg ? resendNotifier(resendCfg) : consoleNotifier;
 
   const temporary = [
-    !apiCfg && "orders are kept in server memory (ORDERS_API_URL / ORDERS_API_INTERNAL_KEY not set)",
+    !apiCfg && "orders are kept in server memory (GO_API_URL not set)",
     !storageCfg && "photos are not uploaded (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not set)",
     !resendCfg && "no email is sent (RESEND_API_KEY / ORDER_NOTIFICATION_TO not set)",
   ].filter(Boolean);

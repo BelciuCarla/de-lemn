@@ -1,6 +1,6 @@
 # Persoana 3 — formularul de comandă și fluxul de solicitare
 
-Branch: `feature/persoana-3-comenzi`
+Branch: `feat/order-form`
 
 ## Ce face acum
 
@@ -59,32 +59,34 @@ Backend-ul e un API REST/JSON în Go + PostgreSQL. Partea de comenzi folosește 
 Go **nu** trimite și el email, ca să nu plece de două ori.
 
 ### `POST /orders`
+Cheile din JSON sunt cele din `OrderRequest` (`src/lib/types.ts`).
+
 Header-e:
 - `Content-Type: application/json`;
-- `X-Internal-Key: <ORDERS_API_INTERNAL_KEY>`. Fără el, sau cu o valoare greșită, Go răspunde `401`. Așa, comenzile intră doar prin serverul Next.js, unde sunt câmpul anti-spam și verificarea pozelor.
+- `Authorization: Bearer <JWT>`, când e setat `INTERNAL_JWT_SECRET`. E același tip de JWT ca la rutele de admin (HS256, `iss: "delemn-nextjs"`, `aud: "delemn-go-api"`, expiră în 60 s), dar cu `sub: "order-form"` și `role: "orders"`. **Propunere pentru Go:** `POST /orders` acceptă doar un JWT valid cu `role` `orders` sau `admin`. Așa, comenzile intră doar prin serverul Next.js, unde sunt câmpul anti-spam și verificarea pozelor, iar Go nu are nevoie de alt secret.
 
 Corpul cererii:
 ```json
 {
-  "code": "DL-7K3M9Q",
+  "id": "DL-7K3M9Q",
   "name": "Ana",
   "contact": "ana@exemplu.ro",
-  "productType": "Iesle din lemn",
+  "type": "Iesle din lemn",
   "size": "60 cm",
-  "message": "Pentru Crăciun",
-  "referenceImages": ["2026-12-12/DL-7K3M9Q/1-<uuid>.jpg"]
+  "msg": "Pentru Crăciun",
+  "imgs": ["2026-12-12/DL-7K3M9Q/1-<uuid>.jpg"]
 }
 ```
-- `code` e generat de Next.js. Go îl salvează ca atare (coloană unică). Dacă există deja, răspunde `409`.
-- `referenceImages` sunt **căi** în bucket-ul privat, nu URL-uri publice. Doar în dezvoltare, fără Supabase, pot fi `data:image/...`.
+- `id` e un cod **aleatoriu** propus de Next.js. Go îl salvează ca atare (cheie unică); dacă există deja, răspunde `409`. Dacă Go își generează singur `id`-ul, codul nostru îl folosește pe cel din răspuns.
+- `imgs` sunt **căi** în bucket-ul privat `order-references`, nu URL-uri publice. Doar în dezvoltare, fără Supabase, pot fi `data:image/...`.
+- `date` și `status` le pune Go (`YYYY-MM-DD`, `nou`).
 
-Răspuns `201`:
+Răspuns `201`, cel puțin:
 ```json
-{ "code": "DL-7K3M9Q", "status": "nou", "createdAt": "2026-12-12T10:00:00Z" }
+{ "id": "DL-7K3M9Q", "date": "2026-12-12", "type": "Iesle din lemn", "status": "nou" }
 ```
-Poate întoarce și comanda întreagă. Câmpurile lipsă se completează cu ce s-a trimis.
 
-Erori: `{ "error": "mesaj" }`, opțional cu `"fields": { "contact": "mesaj" }`, plus status HTTP: `400`, `401`, `409`, `500`.
+Erori: `{ "error": "Mesaj descriptiv" }`, cu status HTTP: `400`, `401`, `403`, `409`, `500`.
 
 ### Regulile de validare (aceleași ca în `src/lib/orders/schema.ts`)
 Textele se curăță de spații la capete înainte de verificare.
@@ -93,24 +95,23 @@ Textele se curăță de spații la capete înainte de verificare.
 |---|---|---|---|
 | `name` | da | 80 | |
 | `contact` | da | 120 | email valid **sau** telefon cu cel puțin 9 cifre |
-| `productType` | da | 120 | |
+| `type` | da | 120 | |
 | `size` | nu | 80 | |
-| `message` | nu | 2000 | |
-| `referenceImages` | nu | maxim 6 elemente | |
+| `msg` | nu | 2000 | |
+| `imgs` | nu | maxim 6 elemente | |
 
 ### Stadiile comenzii
-Valorile din API sunt cele din site: `nou`, `discutat`, `în lucru`, `gata`. Codul acceptă și variantele fără diacritice (`new`, `discussed`, `in_progress`, `ready`), dacă echipa le preferă.
+Valorile din API sunt cele din `src/lib/types.ts`: `nou`, `discutat`, `în lucru`, `gata`. Codul acceptă și variantele fără diacritice (`new`, `discussed`, `in_progress`, `ready`).
 
 ### Pentru Persoana 4 (urmărire)
-- `GET /orders/:code` întoarce **doar** `code`, `createdAt`, `productType` și `status`. Nu întoarce `id`-ul intern, numele, contactul sau pozele.
-- Codurile au forma `DL-XXXXXX` (vezi `ORDER_CODE_PATTERN` în `src/server/orders/code.ts`). Sunt aleatorii, ca să nu poată fi ghicite.
+- `GET /orders/:code` întoarce **doar** `id`, `date`, `type` și `status`. Nu întoarce numele, contactul, mesajul sau pozele.
+- Codurile noi au forma `DL-XXXXXX` (vezi `ORDER_CODE_PATTERN` în `src/server/orders/code.ts`). Sunt aleatorii, ca să nu poată fi ghicite. Codurile vechi din demo (`DL-1001`) pot rămâne valide; căutarea nu ține cont de litere mari sau mici.
 
 ### Pentru Persoana 2 (fișiere și admin)
 - Creează în Supabase un bucket **privat** numit `order-references`, sau alt nume pus în `SUPABASE_ORDER_IMAGES_BUCKET`.
 - Pune `SUPABASE_URL` și `SUPABASE_SERVICE_ROLE_KEY` în `.env.local` și în Vercel.
 - Pozele de produs și fișierele `.glb` pot sta într-un bucket public, cu URL-uri `https://` salvate în baza de date. Pozele clienților **nu**: în admin se afișează cu `getReferenceImageUrl(path)` din `src/server/storage/referenceImages.ts`, care dă un link semnat, valabil 1 oră.
 - `src/lib/catalog.ts` și `src/components/admin/RequestsList.tsx` trebuie să accepte și URL-uri `https://`, nu doar `data:image/` și cheile locale.
-- De decis: cum verifică Go tokenul de admin emis de Auth.js (JWT cu un secret comun sau apeluri prin serverul Next.js).
 - Când adminul citește din API, se poate șterge `addConfirmedOrderToDemo` din `src/lib/store.ts`.
 
 ## Configurare locală
@@ -122,8 +123,8 @@ npm run dev
 ```
 
 Pentru salvarea în baza de date, pune în `.env.local`:
-- `ORDERS_API_URL`, adresa API-ului Go, de exemplu `http://localhost:8080`;
-- `ORDERS_API_INTERNAL_KEY`, aceeași cheie secretă pe care o are și Go.
+- `GO_API_URL`, adresa API-ului Go, de exemplu `http://localhost:8080`;
+- `INTERNAL_JWT_SECRET`, același secret pe care îl are și Go.
 
 Fără variabile, totul merge în **mod temporar**:
 - comenzile stau în memoria serverului;
