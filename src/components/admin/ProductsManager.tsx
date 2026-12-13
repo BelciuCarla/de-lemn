@@ -7,6 +7,13 @@ import type { Category, ImageKey, Product } from "@/lib/types";
 
 type Draft = Omit<Product, "id"> & { id: number }; // id 0 = new product
 
+function formatBytes(bytes: number): string {
+  if (bytes < 1024 * 1024) {
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  }
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 async function uploadAsset(file: File, kind: "image" | "model"): Promise<string> {
   const formData = new FormData();
   formData.append("file", file);
@@ -33,6 +40,8 @@ function ProductForm({
 }) {
   const [d, setD] = useState(draft);
   const [upload, setUpload] = useState<string | null>(isLibraryImage(draft.img) ? null : draft.img);
+  const [imgStats, setImgStats] = useState<string | null>(null);
+  const [modelWarning, setModelWarning] = useState<string | null>(null);
   const [uploadingImg, setUploadingImg] = useState(false);
   const [uploadingModel, setUploadingModel] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -107,6 +116,7 @@ function ProductForm({
             value={isLibraryImage(d.img) && !upload ? d.img : ""}
             onChange={(e) => {
               setUpload(null);
+              setImgStats(null);
               set("img", e.target.value as ImageKey);
             }}
           >
@@ -133,6 +143,11 @@ function ProductForm({
                 const optimized = await optimizeImageForUpload(f, 1400);
                 const url = await uploadAsset(optimized, "image");
                 setUpload(url);
+                setImgStats(
+                  optimized.size < f.size
+                    ? `Optimizat automat: ${formatBytes(f.size)} → ${formatBytes(optimized.size)}`
+                    : `Dimensiune: ${formatBytes(f.size)}`,
+                );
                 toast("Poza a fost încărcată");
               } catch (err) {
                 toast(err instanceof Error ? err.message : "Nu am putut încărca poza");
@@ -141,6 +156,11 @@ function ProductForm({
               }
             }}
           />
+          {imgStats && (
+            <div className="note" style={{ marginTop: 4 }}>
+              {imgStats}
+            </div>
+          )}
           <label htmlFor="p-model" style={{ marginTop: 10 }}>
             Model 3D opțional (.glb, max 25 MB)
           </label>
@@ -155,7 +175,11 @@ function ProductForm({
               setUploadingModel(true);
               try {
                 if (f.size > 5 * 1024 * 1024) {
-                  toast("Model mare (> 5 MB) — recomandăm compresie Draco pentru încărcare rapidă.");
+                  setModelWarning(
+                    `Fișierul are ${formatBytes(f.size)} (> 5 MB) — recomandăm compresie Draco înainte de upload pentru încărcare rapidă.`,
+                  );
+                } else {
+                  setModelWarning(null);
                 }
                 const url = await uploadAsset(f, "model");
                 set("modelUrl", url);
@@ -167,13 +191,21 @@ function ProductForm({
               }
             }}
           />
+          {modelWarning && (
+            <div className="note" style={{ marginTop: 4, color: "#b45309" }}>
+              {modelWarning}
+            </div>
+          )}
           {d.modelUrl && (
             <div className="note" style={{ marginTop: 6 }}>
               Model 3D atașat.{" "}
               <button
                 type="button"
                 style={{ minHeight: 28, padding: "2px 10px", fontSize: 12 }}
-                onClick={() => set("modelUrl", null)}
+                onClick={() => {
+                  set("modelUrl", null);
+                  setModelWarning(null);
+                }}
               >
                 Elimină modelul 3D
               </button>
