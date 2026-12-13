@@ -9,7 +9,7 @@ import { has3d, imageSrc } from "@/lib/catalog";
 import { downscaleImage } from "@/lib/image";
 import { EMAIL, INSTAGRAM_URL, PHONE } from "@/lib/site";
 import { addRequest, useStore } from "@/lib/store";
-import type { OrderRequest } from "@/lib/types";
+import type { TrackingOrder } from "@/lib/store";
 import { isValidContact } from "@/lib/validation";
 
 const OTHER = "Altceva, descriu mai jos";
@@ -27,7 +27,8 @@ export function OrderForm() {
   const [form, setForm] = useState(EMPTY);
   const [imgs, setImgs] = useState<string[]>([]);
   const [error, setError] = useState("");
-  const [sent, setSent] = useState<OrderRequest | null>(null);
+  const [sent, setSent] = useState<TrackingOrder | null>(null);
+  const [busy, setBusy] = useState(false);
   const [fileKey, setFileKey] = useState(0); // remounts the file input after a reset
   const nameRef = useRef<HTMLInputElement>(null);
   const contactRef = useRef<HTMLInputElement>(null);
@@ -76,7 +77,7 @@ export function OrderForm() {
     setImgs(out);
   };
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const name = form.name.trim();
     const contact = form.contact.trim();
@@ -91,9 +92,16 @@ export function OrderForm() {
       return;
     }
     setError("");
-    const req = addRequest({ name, contact, type, size: form.size.trim(), msg: form.msg.trim(), imgs });
-    setTrackCode(req.id);
-    setSent(req);
+    setBusy(true);
+    try {
+      const req = await addRequest({ name, contact, type, size: form.size.trim(), msg: form.msg.trim(), imgs });
+      setTrackCode(req.id);
+      setSent(req);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Nu am putut trimite cererea.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const again = () => {
@@ -118,9 +126,9 @@ export function OrderForm() {
 
           {sent ? (
             <div className="ok" tabIndex={-1} ref={okRef}>
-              <b>Mulțumim, {sent.name}!</b>
+              <b>Mulțumim, {form.name.trim()}!</b>
               <p>
-                Cererea ta a ajuns la atelier. Codul comenzii este <strong>{sent.id}</strong>. Markus te contactează la {sent.contact} ca să discutați
+                Cererea ta a ajuns la atelier. Codul comenzii este <strong>{sent.id}</strong>. Markus te contactează la {form.contact.trim()} ca să discutați
                 detaliile și prețul.
               </p>
               <div className="row">
@@ -193,12 +201,12 @@ export function OrderForm() {
               <p role="alert" style={{ color: "#b3402a", fontWeight: 600, minHeight: "1.6em", margin: "8px 0 0" }}>
                 {error}
               </p>
-              <button className="btn fill" type="submit">
-                Trimite cererea
+              <button className="btn fill" type="submit" disabled={busy}>
+                {busy ? "Se trimite..." : "Trimite cererea"}
               </button>
             </form>
           )}
-          <p className="note">Prototip: cererea se salvează doar în acest browser și apare în panoul atelierului.</p>
+
         </div>
 
         <aside className="side">
