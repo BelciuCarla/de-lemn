@@ -18,6 +18,7 @@ export interface Product {
   img: ImageKey | string;
   /** Optional URL of an uploaded .glb 3D model in storage. */
   modelUrl?: string | null;
+  priceLabel?: string | null;
   desc: string;
 }
 

@@ -45,8 +45,7 @@ export function AdminPanel({ initialProducts, initialRequests, adminEmail }: Adm
         </div>
 
         <h1 style={{ marginTop: 24 }}>Panoul atelierului</h1>
-        <p className="lead">Aici Markus vede cererile, le schimbă stadiul și își administrează produsele.</p>
-
+        
         <div className="stats">
           {stats.map(([label, n]) => (
             <div key={label}>

@@ -23,6 +23,12 @@ export async function PUT(request: Request, context: RouteContext) {
     const img = typeof body.img === "string" ? body.img.trim() : "";
     const desc = typeof body.desc === "string" ? body.desc.trim() : "";
     const modelUrl = typeof body.modelUrl === "string" && body.modelUrl.trim() ? body.modelUrl.trim() : null;
+    if (body.priceLabel !== undefined && body.priceLabel !== null &&
+        (typeof body.priceLabel !== "string" || body.priceLabel.length > 200)) {
+      return NextResponse.json({ error: "Prețul trebuie să fie un text de maximum 200 de caractere." }, { status: 400 });
+    }
+    const priceLabel = body.priceLabel === undefined ? undefined :
+      typeof body.priceLabel === "string" ? body.priceLabel.trim() || null : null;
 
     if (!name) {
       return NextResponse.json({ error: "Numele produsului este obligatoriu." }, { status: 400 });
@@ -40,6 +46,7 @@ export async function PUT(request: Request, context: RouteContext) {
       cat: cat as Category,
       img,
       modelUrl,
+      priceLabel,
       desc,
     });
     return NextResponse.json({ product });

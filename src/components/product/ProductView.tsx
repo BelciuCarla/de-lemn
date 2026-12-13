@@ -213,7 +213,7 @@ function ProductBody({ product, products }: { product: Product; products: Produc
               <p className="lead">{product.desc}</p>
 
               <div className="pp-cta">
-                <span className="pr">Preț la cerere</span>
+                <span className="pr">{product.priceLabel || "Preț la cerere"}</span>
                 {/* a full page load, so the home page reads ?comanda= when it starts and fills the form */}
                 <a className="btn fill" href={orderHref}>
                   Cere ofertă
