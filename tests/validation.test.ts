@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isValidContact, todayLocal } from "@/lib/validation";
+import { isValidContact, isValidQuantity, todayLocal } from "@/lib/validation";
 
 describe("isValidContact", () => {
   it("accepts an email", () => expect(isValidContact("ana@exemplu.ro")).toBe(true));
@@ -10,4 +10,9 @@ describe("isValidContact", () => {
 
 describe("todayLocal", () => {
   it("formats a local date as YYYY-MM-DD", () => expect(todayLocal(new Date(2026, 11, 5))).toBe("2026-12-05"));
+});
+
+describe("isValidQuantity", () => {
+  it.each([1, 2, 3, 2147483647])("accepts %s pieces", (value) => expect(isValidQuantity(value)).toBe(true));
+  it.each([0, -1, 1.5, 2147483648, "2", null])("rejects invalid quantity %s", (value) => expect(isValidQuantity(value)).toBe(false));
 });

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <rect width="800" height="600" fill="#e9e1d3"/>
+  <path d="M296 240h208v140H296z M325 213h150 M340 267h120 M340 290h120 M340 313h85" fill="none" stroke="#996d45" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="400" y="445" text-anchor="middle" fill="#665744" font-family="sans-serif" font-size="25">Imagine indisponibilă</text>
+</svg>

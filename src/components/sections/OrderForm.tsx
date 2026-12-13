@@ -10,10 +10,10 @@ import { downscaleImage } from "@/lib/image";
 import { EMAIL, INSTAGRAM_URL, PHONE } from "@/lib/site";
 import { addRequest, useStore } from "@/lib/store";
 import type { TrackingOrder } from "@/lib/store";
-import { isValidContact } from "@/lib/validation";
+import { isValidContact, isValidQuantity } from "@/lib/validation";
 
 const OTHER = "Altceva, descriu mai jos";
-const EMPTY = { name: "", contact: "", type: "", size: "", msg: "" };
+const EMPTY = { name: "", contact: "", type: "", quantity: "1", size: "", msg: "" };
 const HOW = [
   ["Trimiți ideea", "și, dacă ai, câteva poze de referință."],
   ["Primești un cod", "cu care urmărești comanda oricând."],
@@ -91,10 +91,15 @@ export function OrderForm() {
       contactRef.current?.focus();
       return;
     }
+    const quantity = Number(form.quantity);
+    if (!isValidQuantity(quantity)) {
+      setError("Alege o cantitate validă, de cel puțin o bucată.");
+      return;
+    }
     setError("");
     setBusy(true);
     try {
-      const req = await addRequest({ name, contact, type, size: form.size.trim(), msg: form.msg.trim(), imgs });
+      const req = await addRequest({ name, contact, type, quantity, size: form.size.trim(), msg: form.msg.trim(), imgs });
       setTrackCode(req.id);
       setSent(req);
     } catch (err) {
@@ -168,10 +173,15 @@ export function OrderForm() {
                 </div>
               </div>
 
+              <div>
+                <label htmlFor="f-quantity">Cantitate (bucăți)</label>
+                <input id="f-quantity" type="number" min="1" max="2147483647" step="1" required value={form.quantity} onChange={set("quantity")} />
+              </div>
+
               {chosen && (
                 <div className="f3d">
                   {has3d(chosen) ? (
-                    <Viewer3D key={chosen.id} model={chosen.img} label={chosen.name} compact inline />
+                    <Viewer3D key={chosen.id} model={chosen.modelUrl || chosen.img} poster={imageSrc(chosen.img)} label={chosen.name} compact inline />
                   ) : (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={imageSrc(chosen.img)} alt={chosen.name} />
