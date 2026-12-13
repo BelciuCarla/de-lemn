@@ -31,6 +31,7 @@ model Order {
   name      String
   contact   String
   type      String
+  quantity  Int         @default(1)
   size      String      @default("")
   msg       String      @default("") @map("message") @db.Text
   imgs      String[]    @default([]) @map("images")

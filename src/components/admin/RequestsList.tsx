@@ -88,7 +88,7 @@ export function RequestsList({
             </span>
             <h3>{r.type}</h3>
             <p style={{ margin: "0 0 6px" }}>
-              <b>{r.name}</b> · {r.contact}
+              <b>{r.name}</b> · {r.contact} · Cantitate: {r.quantity} buc.
               {r.size ? ` · ${r.size}` : ""}
             </p>
             <p style={{ margin: 0, color: "var(--soft)" }}>{r.msg || "Fără detalii."}</p>

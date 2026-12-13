@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getPrisma } from "@/lib/prisma";
-import { isValidContact } from "@/lib/validation";
+import { isValidContact, isValidQuantity } from "@/lib/validation";
 import { isSameOriginRequest } from "@/lib/request-origin";
 
 export async function POST(request: Request) {
@@ -15,14 +15,15 @@ export async function POST(request: Request) {
     const type = typeof body.type === "string" ? body.type.trim() : "";
     const size = typeof body.size === "string" ? body.size.trim() : "";
     const msg = typeof body.msg === "string" ? body.msg.trim() : "";
+    const quantity = body.quantity === undefined ? 1 : body.quantity;
     const imgs = body.imgs;
-    if (!name || name.length > 200 || !isValidContact(contact) || contact.length > 200 || !type || type.length > 200 || size.length > 200 || msg.length > 5000 ||
+    if (!isValidQuantity(quantity) || !name || name.length > 200 || !isValidContact(contact) || contact.length > 200 || !type || type.length > 200 || size.length > 200 || msg.length > 5000 ||
         !Array.isArray(imgs) || imgs.length > 6 || !imgs.every((img) => typeof img === "string" && /^data:image\/(jpeg|png|webp);base64,/i.test(img))) {
       return NextResponse.json({ error: "Datele comenzii nu sunt valide." }, { status: 400 });
     }
     const id = `DL-${randomBytes(12).toString("hex").toUpperCase()}`;
     const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Bucharest", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-    const order = await getPrisma().order.create({ data: { id, date, name, contact, type, size, msg, imgs } });
+    const order = await getPrisma().order.create({ data: { id, date, name, contact, type, quantity, size, msg, imgs } });
     return NextResponse.json({ order: { id: order.id, date: order.date, type: order.type, status: "nou" } }, { status: 201 });
   } catch (error) {
     if (error instanceof SyntaxError) return NextResponse.json({ error: "Cerere invalidă." }, { status: 400 });

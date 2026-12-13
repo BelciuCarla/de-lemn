@@ -11,7 +11,7 @@ function productFromDb(p: DbProduct): Product {
 }
 
 function orderFromDb(o: DbOrder): OrderRequest {
-  return { id: o.id, date: o.date, name: o.name, contact: o.contact, type: o.type, size: o.size, msg: o.msg, imgs: o.imgs, status: o.status === "in_lucru" ? "în lucru" : o.status };
+  return { id: o.id, date: o.date, name: o.name, contact: o.contact, type: o.type, quantity: o.quantity, size: o.size, msg: o.msg, imgs: o.imgs, status: o.status === "in_lucru" ? "în lucru" : o.status };
 }
 
 async function resolveOrderImageUrl(path: string): Promise<string | null> {

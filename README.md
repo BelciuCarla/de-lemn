@@ -116,9 +116,9 @@ existing orders survive product edits or deletion.
 Public endpoints (JSON):
 
 - `GET /api/products` returns `{ products: Product[] }`.
-- `POST /api/orders` accepts `{ name, contact, type, size, msg, imgs }`
+- `POST /api/orders` accepts `{ name, contact, type, quantity, size, msg, imgs }`
   and returns HTTP 201 with `{ order: { id, date, type, status } }`.
-  Images are currently JPEG/PNG/WebP data URLs, up to six and 2 MB per request.
+  Quantity is a positive integer and defaults to 1 if omitted. Images are currently JPEG/PNG/WebP data URLs, up to six and 2 MB per request.
   The ID is an unguessable tracking code; save it for the client.
 - `GET /api/orders/{id}` returns `{ order: { id, date, type, status } }`.
   Contact details, message and images are only available in the admin API.
