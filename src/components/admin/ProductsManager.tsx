@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { CATEGORIES, IMAGE_LIBRARY, imageSrc, isLibraryImage } from "@/lib/catalog";
 import { optimizeImageForUpload } from "@/lib/image";
 import type { Category, ImageKey, Product } from "@/lib/types";
@@ -40,12 +40,20 @@ function ProductForm({
 }) {
   const [d, setD] = useState(draft);
   const [upload, setUpload] = useState<string | null>(isLibraryImage(draft.img) ? null : draft.img);
+  const [localPreview, setLocalPreview] = useState<string | null>(null);
   const [imgStats, setImgStats] = useState<string | null>(null);
+  const [imgError, setImgError] = useState<string | null>(null);
   const [modelWarning, setModelWarning] = useState<string | null>(null);
   const [uploadingImg, setUploadingImg] = useState(false);
   const [uploadingModel, setUploadingModel] = useState(false);
   const [saving, setSaving] = useState(false);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
+
+  useEffect(() => {
+    return () => {
+      if (localPreview) URL.revokeObjectURL(localPreview);
+    };
+  }, [localPreview]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -105,7 +113,12 @@ function ProductForm({
       </div>
       <div style={{ marginTop: 12 }}>
         <label htmlFor="p-price">Preț (opțional)</label>
-        <input id="p-price" maxLength={200} placeholder="ex. 400 lei sau Preț la cerere" value={d.priceLabel ?? ""} onChange={(e) => set("priceLabel", e.target.value)} />
+        <input
+          id="p-price"
+          placeholder="ex. 75 lei · placaj fag 8 mm / 95 lei · placaj molid 15 mm"
+          value={d.priceLabel ?? ""}
+          onChange={(e) => set("priceLabel", e.target.value)}
+        />
       </div>
       <div style={{ marginTop: 12 }}>
         <label htmlFor="p-desc">Descriere</label>
@@ -113,7 +126,7 @@ function ProductForm({
       </div>
       <div className="pimg">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={imageSrc(upload ?? d.img)} alt="Poza produsului" />
+        <img src={localPreview ?? imageSrc(upload ?? d.img)} alt="Poza produsului" />
         <div style={{ flex: 1, minWidth: 200 }}>
           <label htmlFor="p-lib">Poză din bibliotecă</label>
           <select
@@ -121,7 +134,9 @@ function ProductForm({
             value={isLibraryImage(d.img) && !upload ? d.img : ""}
             onChange={(e) => {
               setUpload(null);
+              setLocalPreview(null);
               setImgStats(null);
+              setImgError(null);
               set("img", e.target.value as ImageKey);
             }}
           >
@@ -143,6 +158,9 @@ function ProductForm({
             onChange={async (e) => {
               const f = e.target.files?.[0];
               if (!f) return;
+              const objectUrl = URL.createObjectURL(f);
+              setLocalPreview(objectUrl);
+              setImgError(null);
               setUploadingImg(true);
               try {
                 const optimized = await optimizeImageForUpload(f, 1400);
@@ -155,15 +173,28 @@ function ProductForm({
                 );
                 toast("Poza a fost încărcată");
               } catch (err) {
-                toast(err instanceof Error ? err.message : "Nu am putut încărca poza");
+                const msg = err instanceof Error ? err.message : "Nu am putut încărca poza";
+                setLocalPreview(null);
+                setImgError(msg);
+                toast(msg);
               } finally {
                 setUploadingImg(false);
               }
             }}
           />
-          {imgStats && (
+          {uploadingImg && (
+            <div className="note" style={{ marginTop: 4 }}>
+              Se încarcă poza...
+            </div>
+          )}
+          {imgStats && !imgError && (
             <div className="note" style={{ marginTop: 4 }}>
               {imgStats}
+            </div>
+          )}
+          {imgError && (
+            <div className="note" style={{ marginTop: 4, color: "#f87171" }}>
+              {imgError}
             </div>
           )}
           <label htmlFor="p-model" style={{ marginTop: 10 }}>
@@ -268,7 +299,9 @@ export function ProductsManager({
         type="button"
         className="btn fill"
         style={{ marginBottom: 16 }}
-        onClick={() => setEditing({ id: 0, name: "", cat: CATEGORIES[0], img: "board", modelUrl: null, desc: "" })}
+        onClick={() =>
+          setEditing({ id: 0, name: "", cat: CATEGORIES[0], img: "board", modelUrl: null, priceLabel: null, desc: "" })
+        }
       >
         + Adaugă produs
       </button>
@@ -293,6 +326,7 @@ export function ProductsManager({
             <b>{p.name}</b>
             <div style={{ fontSize: 13, color: "var(--soft)" }}>
               {p.cat}
+              {p.priceLabel ? ` · ${p.priceLabel}` : ""}
               {p.modelUrl ? " · 3D personalizat" : ""}
             </div>
           </div>
