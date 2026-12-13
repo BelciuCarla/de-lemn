@@ -14,6 +14,7 @@ export const IMAGE_LIBRARY: Record<ImageKey, string> = {
   platter: "Platou",
   plaque: "Plăcuță",
   box: "Cutie",
+  box2: "Cutie, vedere de studio",
   clock: "Ceas",
   coasters: "Suporturi pahar",
   keys: "Suport chei",

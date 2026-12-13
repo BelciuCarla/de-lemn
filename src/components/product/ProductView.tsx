@@ -9,7 +9,7 @@ import { WoodTexture } from "@/components/ui/WoodTexture";
 import { REAL_PHOTOS, has3d, imageSrc, isLibraryImage } from "@/lib/catalog";
 import { drawingSize } from "@/lib/drawing/layout";
 import { drawingFor } from "@/lib/drawings";
-import { MAKING_STEPS, PRODUCT_DETAILS, findBySlug, productHref, productPhotos } from "@/lib/products";
+import { MAKING_STEPS, PRODUCT_DETAILS, findBySlug, pieceKey, productHref, productPhotos } from "@/lib/products";
 import { useStore } from "@/lib/store";
 import type { Product } from "@/lib/types";
 
@@ -71,8 +71,9 @@ export function ProductView({ seed, slug }: { seed?: Product; slug: string }) {
 }
 
 function ProductBody({ product, products }: { product: Product; products: Product[] }) {
-  const details = isLibraryImage(product.img) ? PRODUCT_DETAILS[product.img] : undefined;
-  const spec = drawingFor(product.img);
+  const piece = pieceKey(product);
+  const details = piece ? PRODUCT_DETAILS[piece] : undefined;
+  const spec = piece ? drawingFor(piece) : undefined;
   const size = spec ? drawingSize(spec) : null;
   const photos = productPhotos(product);
   const tabs: Tab[] = ["foto", ...(has3d(product) ? (["3d"] as Tab[]) : []), ...(spec ? (["2d"] as Tab[]) : [])];
@@ -186,7 +187,7 @@ function ProductBody({ product, products }: { product: Product; products: Produc
                 )}
                 {tab === "3d" && (
                   <div className="pp-panel" role="tabpanel" id="panel-3d" aria-labelledby="tab-3d">
-                    <Viewer3D key={product.id} model={product.modelUrl || product.img} poster={imageSrc(product.img)} label={product.name} />
+                    <Viewer3D key={product.id} model={product.modelUrl || product.img} orbitKey={piece} poster={imageSrc(product.img)} label={product.name} />
                   </div>
                 )}
                 {tab === "2d" && spec && (

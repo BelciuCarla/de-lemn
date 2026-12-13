@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { ProductView } from "@/components/product/ProductView";
-import { imageSrc, isLibraryImage, seedState } from "@/lib/catalog";
+import { imageSrc, seedState } from "@/lib/catalog";
 import { drawingSize } from "@/lib/drawing/layout";
 import { drawingFor } from "@/lib/drawings";
-import { PRODUCT_DETAILS, findBySlug, productSlug } from "@/lib/products";
+import { PRODUCT_DETAILS, findBySlug, pieceKey, productSlug } from "@/lib/products";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -33,8 +33,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function ProductPage({ params }: Params) {
   const { slug } = await params;
   const p = findBySlug(catalog(), slug);
-  const details = p && isLibraryImage(p.img) ? PRODUCT_DETAILS[p.img] : undefined;
-  const spec = p ? drawingFor(p.img) : undefined;
+  const piece = p ? pieceKey(p) : undefined;
+  const details = piece ? PRODUCT_DETAILS[piece] : undefined;
+  const spec = piece ? drawingFor(piece) : undefined;
   const size = spec ? drawingSize(spec) : undefined;
 
   // structured data for search engines; no price: every piece is priced on request
