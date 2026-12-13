@@ -4,12 +4,14 @@ import Image from "next/image";
 import { useSite } from "@/components/providers/SiteProvider";
 import { Beams } from "@/components/ui/Beams";
 import { SplitWords } from "@/components/ui/SplitWords";
+import { WoodTexture } from "@/components/ui/WoodTexture";
 import { INSTAGRAM_URL } from "@/lib/site";
 
 export function Christmas() {
   const { requestOrder } = useSite();
   return (
     <section className="band xmas" id="craciun">
+      <WoodTexture kind="walnut" />
       <Beams dark seed={1} />
       <div className="wrap">
         <div className="ph">

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { TechnicalDrawing } from "@/components/product/TechnicalDrawing";
 import { Viewer3D, prefetchModel } from "@/components/ui/Viewer3D";
+import { WoodTexture } from "@/components/ui/WoodTexture";
 import { REAL_PHOTOS, has3d, imageSrc, isLibraryImage } from "@/lib/catalog";
 import { drawingSize } from "@/lib/drawing/layout";
 import { drawingFor } from "@/lib/drawings";
@@ -254,7 +255,8 @@ function ProductBody({ product, products }: { product: Product; products: Produc
         </div>
       </section>
 
-      <section className="band oak">
+      <section className="band oak pp-how">
+        <WoodTexture kind="pine" />
         <div className="wrap">
           <h2>Cum se face</h2>
           <ol className="how-steps">

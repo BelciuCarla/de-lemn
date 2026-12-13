@@ -1,10 +1,12 @@
 import Image from "next/image";
 import { Beams } from "@/components/ui/Beams";
 import { SplitWords } from "@/components/ui/SplitWords";
+import { WoodTexture } from "@/components/ui/WoodTexture";
 
 export function Hero() {
   return (
     <section className="band" id="atelier">
+      <WoodTexture kind="slice" />
       <Beams seed={0} />
       <div className="hero">
         <div>

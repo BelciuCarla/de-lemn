@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Beams } from "@/components/ui/Beams";
 import { SplitWords } from "@/components/ui/SplitWords";
+import { WoodTexture } from "@/components/ui/WoodTexture";
 
 const STEPS = [
   { title: "Schiță", text: "Ideea ta, pe hârtie, cu dimensiuni și detalii.", icon: "M10 36L36 10l6 6-26 26H10z M30 16l6 6" },
@@ -13,6 +14,7 @@ const STEPS = [
 export function Story() {
   return (
     <section className="band oak story" id="poveste">
+      <WoodTexture kind="pine" />
       <Beams seed={2} />
       <div className="wrap two">
         <div>
