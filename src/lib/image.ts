@@ -46,3 +46,43 @@ export async function shrinkImageFile(file: File, maxDimension: number, quality 
     bitmap.close();
   }
 }
+
+/** Downscales and compresses an image file in the browser before uploading to storage. */
+export function optimizeImageForUpload(file: File, max = 1400): Promise<File> {
+  return new Promise((resolve) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(file);
+    };
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.width * k));
+      canvas.height = Math.max(1, Math.round(img.height * k));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(file);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const outputType = file.type === "image/png" ? "image/webp" : "image/jpeg";
+      const ext = outputType === "image/webp" ? "webp" : "jpg";
+      canvas.toBlob(
+        (blob) => {
+          if (!blob || blob.size >= file.size) {
+            resolve(file);
+            return;
+          }
+          const baseName = file.name.replace(/\.[^.]+$/, "") || "product";
+          resolve(new File([blob], `${baseName}.${ext}`, { type: outputType }));
+        },
+        outputType,
+        0.82,
+      );
+    };
+    img.src = objectUrl;
+  });
+}

@@ -1,14 +1,22 @@
 "use client";
 
 import Link from "next/link";
+import { signOut } from "next-auth/react";
 import { useState } from "react";
 import { Toast, useToast } from "@/components/ui/Toast";
-import { resetDemo, useStore } from "@/lib/store";
+import type { OrderRequest, Product } from "@/lib/types";
 import { ProductsManager } from "./ProductsManager";
 import { RequestsList } from "./RequestsList";
 
-export function AdminPanel() {
-  const { requests, products } = useStore();
+type AdminPanelProps = {
+  initialProducts: Product[];
+  initialRequests: OrderRequest[];
+  adminEmail: string;
+};
+
+export function AdminPanel({ initialProducts, initialRequests, adminEmail }: AdminPanelProps) {
+  const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [requests, setRequests] = useState<OrderRequest[]>(initialRequests);
   const [tab, setTab] = useState<"requests" | "products">("requests");
   const toast = useToast();
   const count = (s: string) => requests.filter((r) => r.status === s).length;
@@ -23,9 +31,19 @@ export function AdminPanel() {
   return (
     <main className="band">
       <div className="wrap">
-        <Link className="btn" href="/">
-          ← Înapoi la site
-        </Link>
+        <div className="row" style={{ marginTop: 0, justifyContent: "space-between", alignItems: "center" }}>
+          <Link className="btn" href="/">
+            ← Înapoi la site
+          </Link>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => signOut({ callbackUrl: "/admin/login" })}
+          >
+            Deconectare
+          </button>
+        </div>
+
         <h1 style={{ marginTop: 24 }}>Panoul atelierului</h1>
         <p className="lead">Aici Markus vede cererile, le schimbă stadiul și își administrează produsele.</p>
 
@@ -47,14 +65,13 @@ export function AdminPanel() {
           </button>
         </div>
 
-        {tab === "requests" ? <RequestsList toast={toast.show} /> : <ProductsManager toast={toast.show} />}
+        {tab === "requests" ? (
+          <RequestsList requests={requests} setRequests={setRequests} toast={toast.show} />
+        ) : (
+          <ProductsManager products={products} setProducts={setProducts} toast={toast.show} />
+        )}
 
-        <p className="note">
-          Prototip: datele stau în acest browser. În varianta reală, panoul are login și o bază de date.{" "}
-          <button type="button" style={{ minHeight: 32, padding: "4px 12px", fontSize: 13 }} onClick={() => toast.show("Date demo resetate", resetDemo())}>
-            Resetează datele demo
-          </button>
-        </p>
+        <p className="note">Conectat ca {adminEmail}.</p>
       </div>
       <Toast {...toast.props} />
     </main>

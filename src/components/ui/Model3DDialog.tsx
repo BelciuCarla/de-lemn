@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { imageSrc } from "@/lib/catalog";
 import type { Product } from "@/lib/types";
 import { Viewer3D } from "./Viewer3D";
 
@@ -38,7 +39,7 @@ export function Model3DDialog({ product, onClose, onOrder }: Props) {
               ✕
             </button>
           </div>
-          <Viewer3D key={product.id} model={product.img} label={product.name} />
+          <Viewer3D key={product.id} model={product.modelUrl || product.img} poster={imageSrc(product.img)} label={product.name} />
           <div className="row" style={{ marginTop: 14 }}>
             <button type="button" className="btn fill" onClick={() => onOrder(product)}>
               Cere ofertă
