@@ -62,7 +62,7 @@ export const PRODUCT_DETAILS: Partial<Record<ImageKey, ProductDetails>> = {
   board: { material: "Stejar masiv", finish: "Ulei alimentar", time: "1–2 săptămâni", custom: "Mărimea și textul gravat", weight: "≈ 1,2 kg" },
   platter: { material: "Felie de trunchi (stejar sau nuc)", finish: "Ulei alimentar", time: "1–2 săptămâni", custom: "Diametrul, gravură pe dos", weight: "≈ 2 kg" },
   plaque: { material: "Stejar sau cireș, sfoară de iută", finish: "Ulei pentru exterior", time: "1–2 săptămâni", custom: "Textul, scrisul, esența lemnului", weight: "≈ 0,9 kg" },
-  box: { material: "Nuc masiv, încuietoare din alamă", finish: "Ulei-ceară, mat", time: "2–3 săptămâni", custom: "Textul gravat pe capac, esența lemnului", weight: "≈ 1,4 kg", photos: ["box2"] },
+  box: { material: "Nuc masiv, încuietoare din alamă", finish: "Ulei-ceară, mat", time: "2–3 săptămâni", custom: "Textul gravat pe capac, esența lemnului", weight: "≈ 1,4 kg" },
   clock: { material: "Felie de lemn, mecanism silențios", finish: "Lac mat", time: "1–2 săptămâni", custom: "Diametrul, cifrele, gravură", weight: "≈ 1,5 kg" },
   coasters: { material: "Felii de ramură", finish: "Lac mat, rezistent la apă", time: "1 săptămână", custom: "Numărul de bucăți, gravură", weight: "≈ 0,4 kg setul" },
 };
