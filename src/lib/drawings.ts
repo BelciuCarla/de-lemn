@@ -352,6 +352,7 @@ export const DRAWINGS: Partial<Record<ImageKey, DrawingSpec>> = {
     ],
     notes: [
       { view: "top", at: [150, 200], dir: [10, -14], text: "chenar gravat" },
+      { view: "top", at: [110, 110], dir: [-16, -10], text: "text gravat, ales de tine" },
       { view: "front", at: [150, 55], dir: [16, -12], text: "încuietoare alamă" },
     ],
   },

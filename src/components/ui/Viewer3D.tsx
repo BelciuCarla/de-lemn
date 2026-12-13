@@ -52,6 +52,8 @@ type Props = {
   /** Model key, e.g. "stand" → /models/stand.glb */
   model: string;
   label: string;
+  /** Key of the piece whose starting camera angle to use, when `model` is an uploaded file's URL. */
+  orbitKey?: string;
   /** Optional poster image URL shown immediately while the 3D model downloads. */
   poster?: string;
   /** Small inline preview: no badge, no help bar. */
@@ -65,9 +67,9 @@ type Props = {
 };
 
 /** A 3D model you can turn in any direction (drag), zoom (pinch / wheel) and pan (two fingers). */
-export function Viewer3D({ model, label, poster, compact = false, inline = false, className = "" }: Props) {
+export function Viewer3D({ model, label, orbitKey, poster, compact = false, inline = false, className = "" }: Props) {
   const ref = useRef<HTMLElement & { cameraOrbit?: string; cameraTarget?: string; fieldOfView?: string }>(null);
-  const orbit = MODEL_ORBIT[model] ?? DEFAULT_ORBIT;
+  const orbit = MODEL_ORBIT[orbitKey ?? model] ?? MODEL_ORBIT[model] ?? DEFAULT_ORBIT;
 
   useEffect(() => {
     preloadModelViewer();

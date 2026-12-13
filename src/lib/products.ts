@@ -2,7 +2,7 @@
  * Everything the product pages need on top of the catalog: the page address (slug) of each
  * product, its specifications and its extra photos.
  */
-import { isLibraryImage } from "./catalog";
+import { isLibraryImage, seedState } from "./catalog";
 import type { ImageKey, Product } from "./types";
 
 /** "Masă din stejar masiv" → "masa-din-stejar-masiv" (no diacritics, only a-z, 0-9 and dashes). */
@@ -62,10 +62,22 @@ export const PRODUCT_DETAILS: Partial<Record<ImageKey, ProductDetails>> = {
   board: { material: "Stejar masiv", finish: "Ulei alimentar", time: "1–2 săptămâni", custom: "Mărimea și textul gravat", weight: "≈ 1,2 kg" },
   platter: { material: "Felie de trunchi (stejar sau nuc)", finish: "Ulei alimentar", time: "1–2 săptămâni", custom: "Diametrul, gravură pe dos", weight: "≈ 2 kg" },
   plaque: { material: "Stejar sau cireș, sfoară de iută", finish: "Ulei pentru exterior", time: "1–2 săptămâni", custom: "Textul, scrisul, esența lemnului", weight: "≈ 0,9 kg" },
-  box: { material: "Nuc masiv, încuietoare din alamă", finish: "Ulei-ceară, mat", time: "2–3 săptămâni", custom: "Textul gravat pe capac, esența lemnului", weight: "≈ 1,4 kg" },
+  box: { material: "Nuc masiv, încuietoare din alamă", finish: "Ulei-ceară, mat", time: "2–3 săptămâni", custom: "Textul gravat pe capac, esența lemnului", weight: "≈ 1,4 kg", photos: ["box2"] },
   clock: { material: "Felie de lemn, mecanism silențios", finish: "Lac mat", time: "1–2 săptămâni", custom: "Diametrul, cifrele, gravură", weight: "≈ 1,5 kg" },
   coasters: { material: "Felii de ramură", finish: "Lac mat, rezistent la apă", time: "1 săptămână", custom: "Numărul de bucăți, gravură", weight: "≈ 0,4 kg setul" },
 };
+
+/**
+ * Library key of the piece a product is, used to find its plan, specifications and 3D camera angle.
+ * Normally that is its photo key. When the admin uploads its own photo (a URL), the key comes from
+ * the standard catalog product with the same name, so the page keeps its plan and specifications.
+ */
+export function pieceKey(p: Pick<Product, "name" | "img">): ImageKey | undefined {
+  if (isLibraryImage(p.img)) return p.img;
+  const name = slugify(p.name);
+  const match = seedState().products.find((x) => slugify(x.name) === name);
+  return match && isLibraryImage(match.img) ? match.img : undefined;
+}
 
 /** Photo keys of a product: the catalog photo first, then the extra ones. Uploaded photos (URLs) come alone. */
 export function productPhotos(p: Pick<Product, "img">): string[] {
