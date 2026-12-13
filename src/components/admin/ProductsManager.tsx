@@ -59,6 +59,7 @@ function ProductForm({
         desc: d.desc.trim(),
         img: upload ?? d.img,
         modelUrl: d.modelUrl || null,
+        priceLabel: d.priceLabel?.trim() || null,
       };
       const isNew = !d.id;
       const endpoint = isNew ? "/api/admin/products" : `/api/admin/products/${d.id}`;
@@ -101,6 +102,10 @@ function ProductForm({
             ))}
           </select>
         </div>
+      </div>
+      <div style={{ marginTop: 12 }}>
+        <label htmlFor="p-price">Preț (opțional)</label>
+        <input id="p-price" maxLength={200} placeholder="ex. 400 lei sau Preț la cerere" value={d.priceLabel ?? ""} onChange={(e) => set("priceLabel", e.target.value)} />
       </div>
       <div style={{ marginTop: 12 }}>
         <label htmlFor="p-desc">Descriere</label>
