@@ -113,9 +113,17 @@ export const GALLERY: { img: ImageKey; title: string; sub: string }[] = [
   { img: "calut-real", title: "Căluț balansoar", sub: "lemn de brad, muchii rotunjite" },
 ];
 
-export const MARQUEE = [
-  "Iesle de Crăciun", "Mese din stejar masiv", "Pereți de escaladă", "Turnuri de învățare",
-  "Inele din lemn", "Căluți balansoar", "Hangboard-uri", "Tablouri CNC", "Comenzi unicat",
+/** The moving strip under the hero. Each item opens its product page (`img`) or a section (`href`). */
+export const MARQUEE: { label: string; img?: ImageKey; href?: string }[] = [
+  { label: "Iesle de Crăciun", img: "iesle" },
+  { label: "Mese din stejar masiv", img: "masa" },
+  { label: "Pereți de escaladă", img: "perete" },
+  { label: "Turnuri de învățare", img: "turn" },
+  { label: "Inele din lemn", img: "inele" },
+  { label: "Căluți balansoar", img: "calut" },
+  { label: "Hangboard-uri", img: "hangboard" },
+  { label: "Tablouri CNC", img: "dotart" },
+  { label: "Comenzi unicat", href: "#comanda" },
 ];
 
 /** Demo data. Products are sample content based on the workshop's public Instagram. */

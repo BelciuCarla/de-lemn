@@ -3,7 +3,7 @@ import { Beams } from "@/components/ui/Beams";
 import { INSTAGRAM_URL } from "@/lib/site";
 import { LogoFull } from "./Logo";
 
-export function Footer() {
+export function Footer({ base = "" }: { base?: string }) {
   return (
     <footer className="band">
       <Beams dark seed={12} />
@@ -18,7 +18,7 @@ export function Footer() {
             Instagram: <a href={INSTAGRAM_URL}>@de.lemn</a>
           </p>
           <p>
-            <a href="#comanda">Comandă unicat</a> · <a href="#urmarire">Urmărire comandă</a> · <Link href="/admin">Panou atelier</Link>
+            <a href={`${base}#comanda`}>Comandă unicat</a> · <a href={`${base}#urmarire`}>Urmărire comandă</a> · <Link href="/admin">Panou atelier</Link>
           </p>
         </div>
       </div>

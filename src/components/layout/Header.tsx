@@ -9,22 +9,23 @@ const LINKS = [
   { href: "#urmarire", label: "Urmărire" },
 ];
 
-export function Header() {
+/** `base` is "" on the home page and "/" on other pages, so the section links lead back home. */
+export function Header({ base = "" }: { base?: string }) {
   return (
     <header>
       <nav className="nav" aria-label="Principal">
-        <a className="logo" href="#atelier" aria-label="de.lemn, începutul paginii">
+        <a className="logo" href={`${base}#atelier`} aria-label="de.lemn, pagina principală">
           <LogoMark />
           de.lemn
         </a>
         <div className="links">
           {LINKS.map((l) => (
-            <a key={l.href} href={l.href}>
+            <a key={l.href} href={base + l.href}>
               {l.label}
             </a>
           ))}
         </div>
-        <a className="cta" href="#comanda">
+        <a className="cta" href={`${base}#comanda`}>
           Comandă unicat
         </a>
       </nav>

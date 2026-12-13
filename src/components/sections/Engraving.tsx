@@ -13,7 +13,7 @@ const reducedMotion = () => typeof window !== "undefined" && matchMedia("(prefer
 export function Engraving() {
   const { requestOrder } = useSite();
   const [object, setObject] = useState<EngraveObject>("board");
-  const [text, setText] = useState("Familia Pop");
+  const [text, setText] = useState("Acasă");
   const [font, setFont] = useState<FontId>("vibes");
   const [size, setSize] = useState<SizeId>("Medie");
   const [wood, setWood] = useState<WoodId>("Stejar");
