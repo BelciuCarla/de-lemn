@@ -35,18 +35,6 @@ function loadOffscreen(src: string): Promise<void> {
   });
 }
 
-let warmed = false;
-/**
- * Renders a tiny 2 KB model once, out of sight, so the browser prepares the 3D renderer, the
- * lighting and the wood material shaders before the first real model is opened.
- */
-export async function warmUpViewer() {
-  if (warmed || typeof document === "undefined") return;
-  warmed = true;
-  await preloadModelViewer();
-  await loadOffscreen("/models/_warmup.glb");
-}
-
 const prepared = new Set<string>();
 let queue = Promise.resolve();
 /**

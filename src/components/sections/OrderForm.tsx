@@ -8,8 +8,9 @@ import { ReferencePhotos, type PickedPhoto } from "@/components/order/ReferenceP
 import { useSite } from "@/components/providers/SiteProvider";
 import { Beams } from "@/components/ui/Beams";
 import { SplitWords } from "@/components/ui/SplitWords";
-import { Viewer3D } from "@/components/ui/Viewer3D";
+import Link from "next/link";
 import { has3d, imageSrc } from "@/lib/catalog";
+import { productHref } from "@/lib/products";
 import { EMPTY_ORDER_FIELDS, ORDER_LIMITS, orderFieldsSchema, type OrderFieldName, type OrderFields, type OrderFieldsInput } from "@/lib/orders/schema";
 import { EMAIL, INSTAGRAM_URL, PHONE } from "@/lib/site";
 import { useStore } from "@/lib/store";
@@ -47,7 +48,7 @@ export function OrderForm() {
     defaultValues: { ...EMPTY_ORDER_FIELDS, productType: types[0] },
     mode: "onTouched", // show an error after the visitor leaves a field, not while typing the first letters
   });
-  const { register, handleSubmit, formState, setError, setFocus, reset, getValues, control } = form;
+  const { register, handleSubmit, formState, setError, setFocus, reset, getValues, setValue, control } = form;
   const errors = formState.errors;
 
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
@@ -79,6 +80,14 @@ export function OrderForm() {
     const t = setTimeout(() => setFocus("name"), 500);
     return () => clearTimeout(t);
   }, [prefill, reset, getValues, setFocus]);
+
+  // The catalog arrives from the database after the page has started. When its options appear, the
+  // <select> must show the product already chosen (e.g. from "Cere ofertă" on a product page), not
+  // whatever option the browser fell back to while the list was still loading.
+  const typesKey = types.join("|");
+  useEffect(() => {
+    setValue("productType", getValues("productType"));
+  }, [typesKey, setValue, getValues]);
 
   useEffect(() => {
     if (sent) okRef.current?.focus();
@@ -215,18 +224,18 @@ export function OrderForm() {
                   </div>
                 </div>
 
+                {/* The chosen piece: its photo and a link to its page (3D and the plan live there, so the
+                    home page never loads the 3D viewer, which is heavy on phones). */}
                 {chosen && (
                   <div className="f3d">
-                    {has3d(chosen) ? (
-                      <Viewer3D key={chosen.id} model={chosen.modelUrl || chosen.img} poster={imageSrc(chosen.img)} label={chosen.name} compact inline />
-                    ) : (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={imageSrc(chosen.img)} alt={chosen.name} />
-                    )}
+                    {/* eslint-disable-next-line @next/next/no-img-element -- library photo, an upload or a storage URL */}
+                    <img src={imageSrc(chosen.img)} alt={chosen.name} loading="lazy" />
                     <p>
                       <b>{chosen.name}</b>
-                      {has3d(chosen) ? "Trage de model ca să vezi piesa din toate părțile (model 3D generat cu AI). " : ""}
-                      {chosen.desc}
+                      {chosen.desc}{" "}
+                      <Link href={productHref(chosen, products, has3d(chosen) ? "3d" : undefined)}>
+                        {has3d(chosen) ? "Vezi piesa în 3D și planul cu cote" : "Vezi detaliile piesei"}
+                      </Link>
                     </p>
                   </div>
                 )}

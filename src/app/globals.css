@@ -416,16 +416,14 @@ input[aria-invalid=true],select[aria-invalid=true],textarea[aria-invalid=true]{b
 /* ===================== wood textures (WoodTexture.tsx): faint, slowly moving layers under the beams ===================== */
 .wood{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;opacity:0;transition:opacity 1.6s ease}
 .wood.on{opacity:1}
-.wood-i{position:absolute;background-repeat:no-repeat}
-.wood.on.wood-slice .wood-i{background-image:url(/img/textures/slice.jpg);background-image:image-set(url(/img/textures/slice.avif) type("image/avif"),url(/img/textures/slice.jpg) type("image/jpeg"))}
-.wood.on.wood-pine .wood-i{background-image:url(/img/textures/pine.jpg);background-image:image-set(url(/img/textures/pine.avif) type("image/avif"),url(/img/textures/pine.jpg) type("image/jpeg"))}
-.wood.on.wood-walnut .wood-i{background-image:url(/img/textures/walnut.jpg);background-image:image-set(url(/img/textures/walnut.avif) type("image/avif"),url(/img/textures/walnut.jpg) type("image/jpeg"))}
+.wood-i{position:absolute}
+.wood-i canvas{display:block;width:100%;height:100%}
 /* hero: a big end-grain disc behind the right half, partly off-canvas; a soft veil keeps the headline clear */
-.wood-slice .wood-i{top:50%;right:-22%;height:145%;aspect-ratio:1;translate:0 -50%;border-radius:50%;background-size:cover;background-position:center;
+.wood-slice .wood-i{top:50%;right:-22%;height:145%;aspect-ratio:1;translate:0 -50%;border-radius:50%;overflow:hidden;
  -webkit-mask-image:radial-gradient(circle,#000 58%,transparent 71%);mask-image:radial-gradient(circle,#000 58%,transparent 71%);opacity:.24;mix-blend-mode:multiply}
 .wood-slice::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 58% 75% at 22% 50%,var(--bg) 35%,transparent 80%)}
 /* long grain: wider and taller than the band, so the drift never shows an edge; the tile repeats left↔right */
-.wood-pine .wood-i,.wood-walnut .wood-i{inset:-15% -6%;background-size:auto 100%;background-repeat:repeat-x;background-position:center}
+.wood-pine .wood-i,.wood-walnut .wood-i{inset:-15% -6%}
 .wood-pine .wood-i{opacity:.16;mix-blend-mode:multiply}
 .wood-walnut .wood-i{opacity:.3;mix-blend-mode:soft-light}
 /* a textured band keeps the beams a little softer, so the two layers stay quiet together */
@@ -435,11 +433,8 @@ input[aria-invalid=true],select[aria-invalid=true],textarea[aria-invalid=true]{b
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .wood-slice .wood-i{mix-blend-mode:soft-light;opacity:.2}:root:not([data-theme=light]) .wood-pine .wood-i{mix-blend-mode:soft-light;opacity:.1}}
 :root[data-theme=dark] .wood-slice .wood-i{mix-blend-mode:soft-light;opacity:.2}
 :root[data-theme=dark] .wood-pine .wood-i{mix-blend-mode:soft-light;opacity:.1}
-/* phones: smaller files, a smaller slice, and long grain only behind the story and the footer */
+/* phones: smaller files (WoodTexture picks them), a smaller slice, and long grain only behind the story and the footer */
 @media(max-width:700px){
- .wood.on.wood-slice .wood-i{background-image:url(/img/textures/slice-sm.jpg);background-image:image-set(url(/img/textures/slice-sm.avif) type("image/avif"),url(/img/textures/slice-sm.jpg) type("image/jpeg"))}
- .wood.on.wood-pine .wood-i{background-image:url(/img/textures/pine-sm.jpg);background-image:image-set(url(/img/textures/pine-sm.avif) type("image/avif"),url(/img/textures/pine-sm.jpg) type("image/jpeg"))}
- .wood.on.wood-walnut .wood-i{background-image:url(/img/textures/walnut-sm.jpg);background-image:image-set(url(/img/textures/walnut-sm.avif) type("image/avif"),url(/img/textures/walnut-sm.jpg) type("image/jpeg"))}
  .wood-slice .wood-i{height:110%;right:-55%;top:38%}
  .xmas>.wood,.pp-how>.wood{display:none}
 }

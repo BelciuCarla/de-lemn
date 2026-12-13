@@ -1,7 +1,6 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { warmUpViewer } from "@/components/ui/Viewer3D";
 
 /**
  * Cross-section actions on the home page:
@@ -29,18 +28,6 @@ export function useSite() {
 export function SiteProvider({ children }: { children: React.ReactNode }) {
   const [prefill, setPrefill] = useState<Prefill | null>(null);
   const [trackCode, setTrackCode] = useState("");
-
-  // Load the 3D viewer code and prepare the renderer while the visitor reads the page (after it
-  // has loaded, when the browser is idle), so the first "3D" click does not wait for either.
-  // Skipped on "save data".
-  useEffect(() => {
-    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    if (conn?.saveData) return;
-    const run = () => (window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 1500)))(() => void warmUpViewer(), { timeout: 5000 });
-    if (document.readyState === "complete") run();
-    else window.addEventListener("load", run, { once: true });
-    return () => window.removeEventListener("load", run);
-  }, []);
 
   const requestOrder = useCallback((type: string, msg = "") => {
     setPrefill({ type, msg, nonce: Date.now() });
