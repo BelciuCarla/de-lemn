@@ -20,6 +20,33 @@ export function downscaleImage(file: File, max: number): Promise<string> {
   });
 }
 
+/**
+ * Shrinks a photo before upload: longest side at most `maxDimension` px, re-encoded as JPEG.
+ * Keeps the original when it is already small enough. Throws if the browser cannot read the image
+ * (e.g. HEIC in browsers that don't support it).
+ */
+export async function shrinkImageFile(file: File, maxDimension: number, quality = 0.85): Promise<File> {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const k = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+    const alreadySmall = k === 1 && file.size <= 1024 * 1024 && /^image\/(jpeg|png|webp)$/.test(file.type);
+    if (alreadySmall) return file;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * k);
+    canvas.height = Math.round(bitmap.height * k);
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#fff"; // transparent PNGs become white, not black, as JPEG
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/jpeg", quality));
+    if (!blob) throw new Error("Could not encode the image");
+    const name = file.name.replace(/\.[^.]+$/, "") + ".jpg";
+    return new File([blob], name, { type: "image/jpeg", lastModified: Date.now() });
+  } finally {
+    bitmap.close();
+  }
+}
+
 /** Downscales and compresses an image file in the browser before uploading to storage. */
 export function optimizeImageForUpload(file: File, max = 1400): Promise<File> {
   return new Promise((resolve) => {

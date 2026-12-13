@@ -13,7 +13,7 @@ const reducedMotion = () => typeof window !== "undefined" && matchMedia("(prefer
 export function Engraving() {
   const { requestOrder } = useSite();
   const [object, setObject] = useState<EngraveObject>("board");
-  const [text, setText] = useState("Familia Pop");
+  const [text, setText] = useState("Acasă");
   const [font, setFont] = useState<FontId>("vibes");
   const [size, setSize] = useState<SizeId>("Medie");
   const [wood, setWood] = useState<WoodId>("Stejar");
@@ -87,7 +87,7 @@ export function Engraving() {
         <div className="cfg">
           <div className="pv">
             {/* eslint-disable-next-line @next/next/no-img-element -- swapped instantly with the object choice */}
-            <img src={`/img/${object}.jpg`} alt={`Previzualizare: ${ENGRAVE_OBJECTS.find((o) => o.value === object)!.label}`} width={1000} height={753} />
+            <img src={`/img/${object}.jpg`} alt={`Previzualizare: ${ENGRAVE_OBJECTS.find((o) => o.value === object)!.label}`} width={1000} height={753} loading="lazy" decoding="async" />
             <svg ref={svgRef} viewBox="0 0 1168 880" role="img" aria-label="Textul gravat pe obiect">
               {t && (
                 <text

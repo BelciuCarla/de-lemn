@@ -84,6 +84,14 @@ tests/                        Unit tests (Vitest)
 7. **Third-party libraries in React.** GSAP runs inside `gsap.context()` and is reverted on unmount (`SiteMotion.tsx`). The `<model-viewer>` web component is loaded only in the browser with a dynamic `import()` (`Viewer3D.tsx`).
 8. **next/font and next/image.** Fonts are self-hosted at build time. Photos are resized and served in modern formats automatically.
 
+## Order flow (Person 3)
+
+The order form validates with React Hook Form + Zod, shrinks reference photos in the browser and sends everything to a Server Action that uploads the photos (Supabase Storage), saves the order and emails the workshop (Resend). See [docs/persoana-3-comenzi.md](docs/persoana-3-comenzi.md) for the contracts with the database and storage work, and `.env.example` for the variables. With `DATABASE_URL` set, the Server Action saves orders in the same PostgreSQL `Order` table as `POST /api/orders` (so the admin panel and tracking see them); its tracking codes are short, e.g. `DL-7K3M9Q`.
+
+## Product pages
+
+Every product has a page at `/produs/<slug>` with photos, the 3D model and a measured 2D plan drawn from `src/lib/drawings.ts` (standard sizes in mm, to be confirmed by the workshop).
+
 ## PostgreSQL setup
 
 Create a PostgreSQL database on Supabase or Neon. Copy `.env.example` to `.env`

@@ -22,12 +22,12 @@ export default function HomePage() {
         <Hero />
         <Marquee />
         <Christmas />
-        <Story />
         <Catalog />
         <Engraving />
         <Gallery />
         <OrderForm />
         <Tracking />
+        <Story />
         <InstagramBand />
       </main>
       <Footer />

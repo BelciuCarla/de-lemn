@@ -1,10 +1,12 @@
 import Image from "next/image";
 import { Beams } from "@/components/ui/Beams";
 import { SplitWords } from "@/components/ui/SplitWords";
+import { WoodTexture } from "@/components/ui/WoodTexture";
 
 export function Hero() {
   return (
     <section className="band" id="atelier">
+      <WoodTexture kind="slice" />
       <Beams seed={0} />
       <div className="hero">
         <div>
@@ -38,7 +40,7 @@ export function Hero() {
         <div className="art">
           <div id="heroRot">
             <div className="disc spin" id="heroSlice">
-              <Image src="/img/slice.jpg" alt="Felie de stejar cu inelele de creștere la vedere" width={900} height={900} priority />
+              <Image src="/img/slice.jpg" alt="Felie de stejar cu inelele de creștere la vedere" width={900} height={900} sizes="(max-width: 800px) min(440px, 90vw), 45vw" priority />
             </div>
           </div>
           <div className="tag">

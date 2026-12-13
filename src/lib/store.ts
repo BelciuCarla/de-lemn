@@ -1,5 +1,6 @@
 "use client";
 import { useSyncExternalStore } from "react";
+import { seedState } from "./catalog";
 import type { OrderRequest, Product, StoreState } from "./types";
 
 const empty: StoreState = { next: 0, products: [], requests: [] };
@@ -17,7 +18,15 @@ function loadProducts() {
       state = { ...state, products: data.products };
       listeners.forEach((listener) => listener());
     })
-    .catch(() => { loading = false; });
+    .catch(() => {
+      loading = false;
+      // No database (e.g. local work without DATABASE_URL) or a failed request: show the standard
+      // catalog instead of an empty one, so the catalog and the product pages still work.
+      if (!state.products.length) {
+        state = { ...state, products: seedState().products };
+        listeners.forEach((listener) => listener());
+      }
+    });
 }
 
 export function useStore(): StoreState {

@@ -5,6 +5,7 @@ type ModelViewerAttributes = DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTML
   src?: string;
   poster?: string;
   alt?: string;
+  poster?: string;
   loading?: "auto" | "lazy" | "eager";
   "camera-controls"?: boolean;
   "touch-action"?: string;

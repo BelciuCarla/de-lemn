@@ -1,11 +1,52 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { DEFAULT_ORBIT, MODEL_ORBIT, modelSrc } from "@/lib/catalog";
+import { DEFAULT_ORBIT, MODEL_ORBIT, imageSrc, modelSrc } from "@/lib/catalog";
 
 // model-viewer is a browser-only web component: load it once, on the client.
 let loading: Promise<unknown> | null = null;
-const ensureModelViewer = () => (loading ??= import("@google/model-viewer"));
+/** Starts loading the 3D viewer code. Safe to call many times; it loads only once. */
+export const preloadModelViewer = () => (loading ??= import("@google/model-viewer"));
+
+/**
+ * Loads a model in a hidden, 2 px model-viewer and removes it once it is ready. model-viewer keeps
+ * every parsed model in memory by URL, so when the real viewer later asks for the same file it
+ * shows it at once (~0.03 s instead of ~0.6 s of unpacking geometry and textures).
+ */
+function loadOffscreen(src: string): Promise<void> {
+  return new Promise((resolve) => {
+    const el = document.createElement("model-viewer");
+    el.setAttribute("src", src);
+    el.setAttribute("environment-image", "neutral");
+    el.setAttribute("tone-mapping", "neutral");
+    el.setAttribute("shadow-intensity", "1.3");
+    el.setAttribute("aria-hidden", "true");
+    // model-viewer only works while it is on screen: keep it tiny, invisible and inert.
+    el.style.cssText = "position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none;z-index:-1";
+    const done = () => {
+      clearTimeout(timer);
+      setTimeout(() => el.remove(), 300);
+      resolve();
+    };
+    const timer = setTimeout(done, 20000);
+    el.addEventListener("load", done, { once: true });
+    el.addEventListener("error", done, { once: true });
+    document.body.appendChild(el);
+  });
+}
+
+const prepared = new Set<string>();
+let queue = Promise.resolve();
+/**
+ * Called when the pointer or keyboard focus reaches a "3D" button (or, on phones, when the card
+ * stays in view): downloads and unpacks that model in the background, one model at a time, so the
+ * dialog opens with it ready.
+ */
+export function prefetchModel(model: string) {
+  if (prepared.has(model) || typeof document === "undefined") return;
+  prepared.add(model);
+  queue = queue.then(() => preloadModelViewer()).then(() => loadOffscreen(modelSrc(model)));
+}
 
 type Props = {
   /** Model key, e.g. "stand" → /models/stand.glb */
@@ -29,7 +70,7 @@ export function Viewer3D({ model, label, poster, compact = false, inline = false
   const orbit = MODEL_ORBIT[model] ?? DEFAULT_ORBIT;
 
   useEffect(() => {
-    ensureModelViewer();
+    preloadModelViewer();
   }, []);
 
   const reset = () => {
@@ -45,7 +86,8 @@ export function Viewer3D({ model, label, poster, compact = false, inline = false
       <model-viewer
         ref={ref}
         src={modelSrc(model)}
-        poster={poster}
+        // The product photo shows at once while the model loads, instead of an empty box.
+        poster={poster ?? imageSrc(model)}
         alt={`${label} în 3D`}
         camera-controls
         touch-action={inline ? "pan-y" : "none"}

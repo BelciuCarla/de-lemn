@@ -4,11 +4,13 @@ import "./globals.css";
 
 // Fonts are downloaded at build time and served from our own domain (no Google request at runtime).
 // Each one is exposed as a CSS variable used in globals.css and in the engraving preview.
-const serif = Cormorant_Garamond({ subsets: ["latin", "latin-ext"], weight: ["500", "600"], style: ["normal", "italic"], variable: "--font-serif", display: "swap" });
-const sans = Manrope({ subsets: ["latin", "latin-ext"], weight: ["400", "600", "700"], variable: "--font-sans", display: "swap" });
-const vibes = Great_Vibes({ subsets: ["latin", "latin-ext"], weight: "400", variable: "--font-vibes", display: "swap" });
-const caveat = Caveat({ subsets: ["latin", "latin-ext"], weight: "600", variable: "--font-caveat", display: "swap" });
-const cinzel = Cinzel({ subsets: ["latin", "latin-ext"], weight: "600", variable: "--font-cinzel", display: "swap" });
+// The three script fonts are only used by the engraving preview, so they are not preloaded.
+// Variable fonts: one file covers every weight used (500–700), so a phone downloads two fonts instead of six files.
+const serif = Cormorant_Garamond({ subsets: ["latin", "latin-ext"], variable: "--font-serif", display: "swap" });
+const sans = Manrope({ subsets: ["latin", "latin-ext"], variable: "--font-sans", display: "swap" });
+const vibes = Great_Vibes({ subsets: ["latin", "latin-ext"], weight: "400", variable: "--font-vibes", display: "swap", preload: false });
+const caveat = Caveat({ subsets: ["latin", "latin-ext"], weight: "600", variable: "--font-caveat", display: "swap", preload: false });
+const cinzel = Cinzel({ subsets: ["latin", "latin-ext"], weight: "600", variable: "--font-cinzel", display: "swap", preload: false });
 
 export const metadata: Metadata = {
   // Public address of the site, used for social-media preview images. Set NEXT_PUBLIC_SITE_URL when deploying.
