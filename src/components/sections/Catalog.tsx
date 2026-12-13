@@ -55,20 +55,23 @@ export function Catalog() {
     <section className="band" id="catalog">
       <Beams seed={3} />
       <div className="wrap">
-        <h2>
-          <SplitWords text="Catalog" />
-        </h2>
-        <p className="lead">Fiecare piesă se poate adapta: dimensiune, esență de lemn, text gravat. Pentru piesele personalizate, discutăm detaliile și prețul împreună.</p>
-        <div className="chips" role="group" aria-label="Filtrează după categorie">
-          {["Toate", ...CATEGORIES].map((c) => (
-            <button key={c} type="button" aria-pressed={c === cat} onClick={() => setCat(c)}>
-              {c}
-            </button>
-          ))}
+        {/* title and filters share one line, so the first products show right under the hero */}
+        <div className="cat-head">
+          <h2>
+            <SplitWords text="Catalog" />
+          </h2>
+          <div className="chips" role="group" aria-label="Filtrează după categorie">
+            {["Toate", ...CATEGORIES].map((c) => (
+              <button key={c} type="button" aria-pressed={c === cat} onClick={() => setCat(c)}>
+                {c}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="grid" id="grid">
           {list.length ? list.map((p) => <ProductCard key={p.id} p={p} all={products} />) : <p>Nicio piesă în categoria asta încă.</p>}
         </div>
+        <p className="lead cat-lead">Fiecare piesă se poate adapta: dimensiune, esență de lemn, text gravat. Pentru piesele personalizate, discutăm detaliile și prețul împreună.</p>
         <p className="note">
           Unele fotografii din catalog sunt variante mai curate, făcute cu AI pornind de la poza piesei reale; pozele originale sunt în
           galerie. Cele marcate „imagine provizorie” sunt generate cu AI și vor fi înlocuite cu poze din atelier.

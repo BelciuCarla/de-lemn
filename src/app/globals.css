@@ -54,6 +54,29 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 9
 .facts{display:flex;flex-wrap:wrap;gap:28px;margin-top:32px;padding-top:20px;border-top:1px solid var(--line)}
 .facts div{font-size:14px;color:var(--soft)}.facts b{display:block;font:600 26px var(--font-serif),Georgia,serif;color:var(--ink)}
 @media(max-width:800px){.hero{grid-template-columns:1fr}.hero .art{max-width:440px;margin:0 auto;width:100%}}
+/* The hero takes 65% of the screen and the catalog follows right after it,
+   so visitors see the first products without scrolling.
+   65% counts the sticky header too: header + hero = 65svh. */
+#atelier{min-height:calc(65svh - 65px);display:grid;align-content:center;padding-block:clamp(16px,3svh,40px)}
+#atelier h1{font-size:clamp(34px,4.2vw,48px)}
+#atelier .lead{margin-bottom:0}
+#atelier .row{margin-top:18px}
+#atelier .facts{margin-top:18px;padding-top:12px}
+.hero .art{justify-self:center;width:min(100%,40svh,380px)}
+#catalog{padding-top:clamp(18px,3svh,32px)}
+.cat-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin-bottom:18px}
+.cat-head h2{margin:0}
+.cat-head .chips{margin-block:0}
+.cat-lead{margin:20px 0 0}
+/* phones and portrait tablets: the slice becomes a small mark beside the title,
+   and the extras (facts, tag, second button) step aside for the catalog */
+@media(max-width:800px){
+  .hero{position:relative}
+  .hero .art{position:absolute;top:0;right:0;width:clamp(84px,18vw,128px);margin:0}
+  #atelier h1{padding-right:clamp(92px,20vw,140px)}
+  #atelier .tag,#atelier .facts,#atelier .row .btn:not(.fill){display:none}
+}
+@media(max-width:600px){#atelier h1{font-size:clamp(28px,8vw,34px)}}
 
 /* christmas */
 .xmas{background:#211C18;color:#F4F0E6}
@@ -148,18 +171,6 @@ form>div{margin-bottom:16px}
 .side ul{padding-left:18px;margin:0}
 .side li{margin-bottom:8px}
 
-/* tracking */
-.track{display:flex;gap:10px;flex-wrap:wrap;max-width:520px}
-.track input{flex:1 1 200px}
-.tl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:20px;max-width:820px}
-.tl div{border-top:6px solid var(--line);padding-top:10px;font-size:14px;color:var(--soft)}
-.tl div.on{border-color:var(--acc);color:var(--ink);font-weight:700}
-@media(max-width:520px){.tl{grid-template-columns:1fr 1fr}}
-
-.ig{background:var(--forestb);color:#F4F0E6}
-.ig .wrap{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
-.ig p{color:#d8d3c4;margin:0}
-.ig .btn{color:#F4F0E6;border-color:#F4F0E6}
 
 footer{background:#211C18;color:#F4F0E6}
 footer .wrap{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center}
@@ -294,7 +305,6 @@ footer p{color:#d8d0c2}
   .steps li{padding:14px}
   .gal figure{flex-basis:85%}
   .side{padding:20px}
-  .tl{gap:6px}
   .f3d .m3,.f3d img{aspect-ratio:16/10}
   footer svg.full{width:130px;height:130px;margin:0 auto}
   footer .wrap{text-align:center}

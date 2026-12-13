@@ -40,7 +40,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 export function OrderForm() {
   const { products } = useStore();
-  const { prefill, setTrackCode } = useSite();
+  const { prefill } = useSite();
   const types = [...products.map((p) => p.name), OTHER];
 
   const form = useForm<OrderFieldsInput, unknown, OrderFields>({
@@ -120,7 +120,6 @@ export function OrderForm() {
         return;
       }
       // Saved on the server: only now show the confirmation.
-      setTrackCode(res.order.code);
       setSent(res.order);
       setStatus("idle");
     } catch {
@@ -171,13 +170,10 @@ export function OrderForm() {
             <div className="ok" tabIndex={-1} ref={okRef}>
               <b>Mulțumim, {sent.name}!</b>
               <p>
-                Cererea ta a ajuns la atelier. Codul comenzii este <strong>{sent.code}</strong>: păstrează-l ca să urmărești comanda. Markus te
+                Cererea ta a ajuns la atelier. Codul comenzii este <strong>{sent.code}</strong>. Markus te
                 contactează la {sent.contact} ca să discutați detaliile și prețul.
               </p>
               <div className="row">
-                <a className="btn" href="#urmarire" style={{ color: "#F4F0E6", borderColor: "#F4F0E6" }}>
-                  Vezi stadiul comenzii
-                </a>
                 <button type="button" className="btn" style={{ color: "#F4F0E6", borderColor: "#F4F0E6" }} onClick={again}>
                   Trimite altă cerere
                 </button>

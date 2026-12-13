@@ -20,7 +20,7 @@ export function Footer({ base = "" }: { base?: string }) {
             Instagram: <a href={INSTAGRAM_URL}>@de.lemn</a>
           </p>
           <p>
-            <a href={`${base}#comanda`}>Comandă unicat</a> · <a href={`${base}#urmarire`}>Urmărire comandă</a> · <Link href="/admin">Panou atelier</Link>
+            <a href={`${base}#comanda`}>Comandă unicat</a> · <Link href="/admin">Panou atelier</Link>
           </p>
         </div>
       </div>

@@ -1,12 +1,11 @@
 import { LogoMark } from "./Logo";
 
 const LINKS = [
-  { href: "#craciun", label: "Crăciun" },
-  { href: "#poveste", label: "Atelierul" },
   { href: "#catalog", label: "Catalog" },
+  { href: "#craciun", label: "Crăciun" },
   { href: "#gravura", label: "Gravură" },
   { href: "#galerie", label: "Galerie" },
-  { href: "#urmarire", label: "Urmărire" },
+  { href: "#poveste", label: "Atelierul" },
 ];
 
 /** `base` is "" on the home page and "/" on other pages, so the section links lead back home. */

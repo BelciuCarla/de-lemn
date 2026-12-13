@@ -11,7 +11,7 @@ export function Hero() {
       <div className="hero">
         <div>
           <h1>
-            <SplitWords text="Obiecte din lemn, lucrate de la schiță la ultimul detaliu" />
+            <SplitWords text="Fiecare inel e un an si fiecare piesă, o poveste." />
           </h1>
           <p className="lead">
             de.lemn este atelierul lui Markus din Jucu, județul Cluj. Tehnici tradiționale de prelucrare a lemnului, ajutate de
@@ -42,9 +42,6 @@ export function Hero() {
             <div className="disc spin" id="heroSlice">
               <Image src="/img/slice.jpg" alt="Felie de stejar cu inelele de creștere la vedere" width={900} height={900} sizes="(max-width: 800px) min(440px, 90vw), 45vw" priority />
             </div>
-          </div>
-          <div className="tag">
-            <b>Creații cu suflet</b>Fiecare inel e un an. Fiecare piesă, o poveste.
           </div>
         </div>
       </div>
