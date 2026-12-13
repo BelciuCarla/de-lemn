@@ -72,7 +72,7 @@ export function imageSrc(img: string | undefined): string {
   if (img && (img.startsWith("data:image/") || img.startsWith("https://") || img.startsWith("http://"))) {
     return img;
   }
-  return `/img/${img && isLibraryImage(img) ? img : "board"}.jpg`;
+  return img && isLibraryImage(img) ? `/img/${img}.jpg` : "/img/placeholder.svg";
 }
 
 export const has3d = (p?: Pick<Product, "img" | "modelUrl"> | null) =>
@@ -151,8 +151,8 @@ export function seedState(): StoreState {
       { id: 12, name: "Suporturi de pahar", cat: "Bucătărie", img: "coasters", desc: "Felii subțiri de ramură, șlefuite fin, protejate cu lac mat." },
     ],
     requests: [
-      { id: "DL-1001", date: "2026-12-08", name: "Ana (exemplu)", contact: "ana@exemplu.ro", type: "Plăcuță cu numele casei", size: "40 × 15 cm", msg: "„Casa Ana & Radu”, scris de mână, lemn de cireș.", imgs: [], status: "în lucru" },
-      { id: "DL-1002", date: "2026-12-11", name: "Mihai (exemplu)", contact: "0755 555 555", type: "Iesle din lemn", size: "lățime aprox. 60 cm", msg: "Cadou de Crăciun pentru părinți, dacă se poate până pe 20 decembrie.", imgs: [], status: "nou" },
+      { id: "DL-1001", date: "2026-12-08", name: "Ana (exemplu)", contact: "ana@exemplu.ro", quantity: 1, type: "Plăcuță cu numele casei", size: "40 × 15 cm", msg: "„Casa Ana & Radu”, scris de mână, lemn de cireș.", imgs: [], status: "în lucru" },
+      { id: "DL-1002", date: "2026-12-11", name: "Mihai (exemplu)", contact: "0755 555 555", quantity: 1, type: "Iesle din lemn", size: "lățime aprox. 60 cm", msg: "Cadou de Crăciun pentru părinți, dacă se poate până pe 20 decembrie.", imgs: [], status: "nou" },
     ],
   };
 }

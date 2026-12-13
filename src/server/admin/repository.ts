@@ -1,119 +1,65 @@
 import "server-only";
-import { seedState } from "@/lib/catalog";
+import { getPrisma } from "@/lib/prisma";
 import type { Category, OrderRequest, OrderStatus, Product } from "@/lib/types";
 import { getSupabaseAdminClient } from "@/server/storage/productAssets";
+import type { Product as DbProduct, Order as DbOrder } from "@/generated/prisma/client";
 
-export type ProductInput = {
-  id?: number;
-  name: string;
-  cat: Category;
-  img: string;
-  modelUrl?: string | null;
-  desc: string;
-};
+export type ProductInput = Omit<Product, "id"> & { id?: number };
 
-// Temporary server-side in-memory store until Persoana 1 connects Prisma + PostgreSQL.
-const globalForAdminStore = globalThis as typeof globalThis & {
-  __delemnAdminState?: ReturnType<typeof seedState>;
-};
-
-function getState() {
-  if (!globalForAdminStore.__delemnAdminState) {
-    globalForAdminStore.__delemnAdminState = seedState();
-  }
-  return globalForAdminStore.__delemnAdminState;
+function productFromDb(p: DbProduct): Product {
+  return { id: p.id, name: p.name, cat: p.category as Category, img: p.image, modelUrl: p.modelUrl, desc: p.description };
 }
 
-/**
- * Resolves a stored order reference image path into a browser-usable URL.
- * Note: Once feat/order-form is merged, this can delegate directly to
- * `getReferenceImageUrl()` from `@/server/storage/referenceImages`.
- */
+function orderFromDb(o: DbOrder): OrderRequest {
+  return { id: o.id, date: o.date, name: o.name, contact: o.contact, type: o.type, quantity: o.quantity, size: o.size, msg: o.msg, imgs: o.imgs, status: o.status === "in_lucru" ? "în lucru" : o.status };
+}
+
 async function resolveOrderImageUrl(path: string): Promise<string | null> {
   if (!path) return null;
-  if (path.startsWith("data:image/") || path.startsWith("https://") || path.startsWith("http://")) {
-    return path;
-  }
-
+  if (path.startsWith("data:image/") || path.startsWith("https://") || path.startsWith("http://")) return path;
   const supabase = getSupabaseAdminClient();
   if (!supabase) return null;
-
   const bucket = process.env.SUPABASE_ORDER_IMAGES_BUCKET?.trim() || "order-references";
   const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 3600);
-  if (error || !data?.signedUrl) return null;
-  return data.signedUrl;
+  return error ? null : data?.signedUrl ?? null;
 }
 
-// TODO(Persoana 1): Replace these repository functions with Prisma queries.
-
 export async function listProducts(): Promise<Product[]> {
-  return [...getState().products];
+  return (await getPrisma().product.findMany({ orderBy: { id: "asc" } })).map(productFromDb);
 }
 
 export async function saveProduct(input: ProductInput): Promise<Product> {
-  const state = getState();
-  if (input.id) {
-    const idx = state.products.findIndex((p) => p.id === input.id);
-    if (idx === -1) {
-      throw new Error("Produsul nu a fost găsit.");
-    }
-    const updated: Product = {
-      ...state.products[idx],
-      name: input.name,
-      cat: input.cat,
-      img: input.img,
-      modelUrl: input.modelUrl ?? null,
-      desc: input.desc,
-    };
-    state.products[idx] = updated;
-    return updated;
+  const { id, name, cat, img, modelUrl, desc } = input;
+  const data = { name, category: cat, image: img, modelUrl: modelUrl ?? null, description: desc };
+  if (id) {
+    const found = await getPrisma().product.findUnique({ where: { id } });
+    if (!found) throw new Error("Produsul nu a fost găsit.");
+    return productFromDb(await getPrisma().product.update({ where: { id }, data }));
   }
-
-  const nextId = Math.max(0, ...state.products.map((p) => p.id)) + 1;
-  const created: Product = {
-    id: nextId,
-    name: input.name,
-    cat: input.cat,
-    img: input.img,
-    modelUrl: input.modelUrl ?? null,
-    desc: input.desc,
-  };
-  state.products.push(created);
-  return created;
+  return productFromDb(await getPrisma().product.create({ data }));
 }
 
 export async function deleteProduct(id: number): Promise<boolean> {
-  const state = getState();
-  const before = state.products.length;
-  state.products = state.products.filter((p) => p.id !== id);
-  return state.products.length < before;
+  return (await getPrisma().product.deleteMany({ where: { id } })).count > 0;
 }
 
 export async function listOrders(): Promise<OrderRequest[]> {
-  const requests = getState().requests;
-  return Promise.all(
-    requests.map(async (order) => {
-      const resolvedImgs = await Promise.all(order.imgs.map(resolveOrderImageUrl));
-      return {
-        ...order,
-        imgs: resolvedImgs.filter((u): u is string => Boolean(u)),
-      };
-    }),
-  );
+  const orders = await getPrisma().order.findMany({ orderBy: { createdAt: "desc" } });
+  return Promise.all(orders.map(async (order) => {
+    const result = orderFromDb(order);
+    const images = await Promise.all(result.imgs.map(resolveOrderImageUrl));
+    return { ...result, imgs: images.filter((url): url is string => Boolean(url)) };
+  }));
 }
 
 export async function updateOrderStatus(id: string, status: OrderStatus): Promise<OrderRequest | null> {
-  const state = getState();
-  const idx = state.requests.findIndex((r) => r.id === id);
-  if (idx === -1) return null;
-  const updated: OrderRequest = { ...state.requests[idx], status };
-  state.requests[idx] = updated;
-  return updated;
+  const dbStatus = status === "în lucru" ? "in_lucru" : status;
+  const result = await getPrisma().order.updateMany({ where: { id }, data: { status: dbStatus } });
+  if (!result.count) return null;
+  const order = await getPrisma().order.findUnique({ where: { id } });
+  return order ? orderFromDb(order) : null;
 }
 
 export async function deleteOrder(id: string): Promise<boolean> {
-  const state = getState();
-  const before = state.requests.length;
-  state.requests = state.requests.filter((r) => r.id !== id);
-  return state.requests.length < before;
+  return (await getPrisma().order.deleteMany({ where: { id } })).count > 0;
 }

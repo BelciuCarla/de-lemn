@@ -17,6 +17,7 @@
  *     name      String
  *     contact   String
  *     type      String
+ *     quantity  Int      @default(1)
  *     size      String   @default("")
  *     msg       String   @default("")
  *     imgs      String[]                // paths in the private Supabase bucket, never public URLs
@@ -34,6 +35,7 @@ export interface OrderCreateData {
   name: string;
   contact: string;
   type: string;
+  quantity: number;
   size: string;
   msg: string;
   imgs: string[];
@@ -78,6 +80,7 @@ export function prismaOrderRepository(db: PrismaOrderClient, now: () => Date = (
           name: order.name,
           contact: order.contact,
           type: order.productType,
+          quantity: order.quantity,
           size: order.size,
           msg: order.message,
           imgs: order.referenceImages,

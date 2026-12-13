@@ -12,7 +12,7 @@ import { Viewer3D } from "@/components/ui/Viewer3D";
 import { has3d, imageSrc } from "@/lib/catalog";
 import { EMPTY_ORDER_FIELDS, ORDER_LIMITS, orderFieldsSchema, type OrderFieldName, type OrderFields, type OrderFieldsInput } from "@/lib/orders/schema";
 import { EMAIL, INSTAGRAM_URL, PHONE } from "@/lib/site";
-import { addConfirmedOrderToDemo, useStore } from "@/lib/store";
+import { useStore } from "@/lib/store";
 import type { ConfirmedOrder } from "@/server/orders/submitOrder";
 
 const OTHER = "Altceva, descriu mai jos";
@@ -93,7 +93,7 @@ export function OrderForm() {
     setPhotoError("");
 
     const fd = new FormData();
-    (Object.keys(values) as OrderFieldName[]).forEach((k) => fd.append(k, values[k]));
+    (Object.keys(values) as OrderFieldName[]).forEach((k) => fd.append(k, String(values[k])));
     photos.forEach((p) => fd.append("images", p.file, p.file.name));
     fd.append("website", honeypotRef.current?.value ?? "");
 
@@ -111,16 +111,6 @@ export function OrderForm() {
         return;
       }
       // Saved on the server: only now show the confirmation.
-      addConfirmedOrderToDemo({
-        id: res.order.code,
-        date: res.order.createdAt.slice(0, 10),
-        name: res.order.name,
-        contact: res.order.contact,
-        type: res.order.productType,
-        size: res.order.size,
-        msg: res.order.message,
-        imgs: photos.map((p) => p.preview),
-      });
       setTrackCode(res.order.code);
       setSent(res.order);
       setStatus("idle");
@@ -132,7 +122,7 @@ export function OrderForm() {
 
   // Browser-side validation failed: move focus to the first field with an error.
   const submitInvalid = (invalid: Partial<Record<OrderFieldName, unknown>>) => {
-    const first = (["name", "contact", "productType", "size", "message"] as OrderFieldName[]).find((k) => invalid[k]);
+    const first = (["name", "contact", "productType", "quantity", "size", "message"] as OrderFieldName[]).find((k) => invalid[k]);
     if (first) setFocus(first);
   };
 
@@ -217,11 +207,18 @@ export function OrderForm() {
                     <FieldError id="f-size-err" message={errors.size?.message} />
                   </div>
                 </div>
+                <div className="g2">
+                  <div>
+                    <label htmlFor="f-quantity">Cantitate (bucăți)</label>
+                    <input id="f-quantity" type="number" inputMode="numeric" min={1} step={1} {...register("quantity")} {...a11y("quantity")} />
+                    <FieldError id="f-quantity-err" message={errors.quantity?.message} />
+                  </div>
+                </div>
 
                 {chosen && (
                   <div className="f3d">
                     {has3d(chosen) ? (
-                      <Viewer3D key={chosen.id} model={chosen.img} label={chosen.name} compact inline />
+                      <Viewer3D key={chosen.id} model={chosen.modelUrl || chosen.img} poster={imageSrc(chosen.img)} label={chosen.name} compact inline />
                     ) : (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={imageSrc(chosen.img)} alt={chosen.name} />

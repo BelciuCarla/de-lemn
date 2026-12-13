@@ -61,7 +61,7 @@ src/
 ├── lib/                      ← LOGIC, no UI
 │   ├── types.ts              Domain types: Product, OrderRequest, OrderStatus
 │   ├── catalog.ts            Categories, image library, seed data, status labels
-│   ├── store.ts              Data store (today: browser localStorage — see below)
+│   ├── store.ts              Browser client for the PostgreSQL data API
 │   ├── engraving.ts          Engraving positions, fonts, sizes + font-size calculation
 │   ├── validation.ts         Contact validation, local date
 │   ├── image.ts              Downscaling uploaded photos
@@ -79,33 +79,76 @@ tests/                        Unit tests (Vitest)
 2. **File-based routing.** `src/app/admin/page.tsx` *is* the `/admin` page. There is no router configuration.
 3. **Components and props.** `ProductCard` is written once and rendered for every product. `Beams` takes `dark` and `seed` props.
 4. **Lifting shared actions into Context.** "Cere ofertă" in the catalog, "Comandă o iesle" and "Trimite configurația în comandă" all call `requestOrder()` from `SiteProvider`, and the order form reacts to it.
-5. **A data layer behind functions.** Components never touch `localStorage` directly; they call `addRequest()`, `saveProduct()` and so on from `lib/store.ts` and read data with `useStore()`. Swapping in a real database later means changing that one file.
+5. **A data layer behind functions.** The browser calls the public API through `lib/store.ts`; the admin API uses `src/server/admin/repository.ts`. Prisma persists both to PostgreSQL.
 6. **Effects done right.** Look at `OrderForm.tsx`: state that depends on a changed value is adjusted *during render*, and `useEffect` is kept for side effects only (scrolling, focus). ESLint's React rules enforce this.
 7. **Third-party libraries in React.** GSAP runs inside `gsap.context()` and is reverted on unmount (`SiteMotion.tsx`). The `<model-viewer>` web component is loaded only in the browser with a dynamic `import()` (`Viewer3D.tsx`).
 8. **next/font and next/image.** Fonts are self-hosted at build time. Photos are resized and served in modern formats automatically.
 
 ## Order flow (Person 3)
 
-The order form validates with React Hook Form + Zod, shrinks reference photos in the browser and sends everything to a Server Action that uploads the photos (Supabase Storage), saves the order and emails the workshop (Resend). See [docs/persoana-3-comenzi.md](docs/persoana-3-comenzi.md) for the contracts with the database and storage work, and `.env.example` for the variables.
+The order form validates with React Hook Form + Zod, shrinks reference photos in the browser and sends everything to a Server Action that uploads the photos (Supabase Storage), saves the order and emails the workshop (Resend). See [docs/persoana-3-comenzi.md](docs/persoana-3-comenzi.md) for the contracts with the database and storage work, and `.env.example` for the variables. With `DATABASE_URL` set, the Server Action saves orders in the same PostgreSQL `Order` table as `POST /api/orders` (so the admin panel and tracking see them); its tracking codes are short, e.g. `DL-7K3M9Q`.
 
-## Data: what is real and what is demo
+## Product pages
 
-- **Orders and products are stored in the visitor's browser** (`localStorage`, key `delemn-demo-v2`), exactly like the HTML prototype. Orders do **not** reach the workshop yet.
-- **`/admin` has no login yet.** Anyone with the link can open it. It only sees the data in that same browser.
-- **Photos are AI-generated placeholders** (Higgsfield), based on the kinds of work on the workshop's Instagram. Replace them with real photos, keeping the same file names in `public/img/`.
-- **3D models are AI-generated** from one photo each, so the back sides are guessed. `dotart.glb` was built by hand, with the photo on the front only.
-- **Phone and email** are placeholders in `src/lib/site.ts`.
+Every product has a page at `/produs/<slug>` with photos, the 3D model and a measured 2D plan drawn from `src/lib/drawings.ts` (standard sizes in mm, to be confirmed by the workshop).
 
-## Suggested next steps
+## PostgreSQL setup
 
-1. **Database**: PostgreSQL (Supabase or Neon) + Prisma. Re-implement `lib/store.ts` with server actions.
-2. **Login for the owner**: Auth.js, protecting `/admin`.
-3. **File storage** for reference photos and product images (Supabase Storage or Vercel Blob).
-4. **Email notification** to the workshop when an order arrives (e.g. Resend).
-5. **One page per product** (`src/app/catalog/[slug]/page.tsx`), for SEO and Instagram links.
-6. **End-to-end tests** with Playwright, and **GitHub Actions** running lint + tests on every pull request.
-7. **Deploy on Vercel**: import the GitHub repo and set `NEXT_PUBLIC_SITE_URL` (see `.env.example`).
+Create a PostgreSQL database on Supabase or Neon. Copy `.env.example` to `.env`
+and configure `DATABASE_URL` (application connection, usually pooled) and
+`DIRECT_URL` (direct connection for Prisma migrations and seed). Never commit
+credentials. Configure the admin authentication and Supabase Storage variables in
+the same example if those features are needed.
 
+```bash
+npm install
+npm run db:generate
+npm run db:deploy
+npm run db:seed
+npm run dev
+```
+
+`db:deploy` applies committed migrations to the selected database. For schema
+changes during development use `npm run db:migrate -- --name description`.
+The seed adds the demo catalog only when the product table is empty; it does not
+create demo orders or reset existing data.
+
+## Data contract
+
+The domain types are in `src/lib/types.ts`. The Prisma schema uses database
+names `category`, `image`, `description` and enum `in_lucru`; the API
+uses the existing UI names `cat`, `img`, `desc` and status `în lucru`.
+Orders retain the requested product name as text, so custom requests and
+existing orders survive product edits or deletion.
+
+Public endpoints (JSON):
+
+- `GET /api/products` returns `{ products: Product[] }`.
+- `POST /api/orders` accepts `{ name, contact, type, quantity, size, msg, imgs }`
+  and returns HTTP 201 with `{ order: { id, date, type, status } }`.
+  Quantity is a positive integer and defaults to 1 if omitted. Images are currently JPEG/PNG/WebP data URLs, up to six and 2 MB per request.
+  The ID is an unguessable tracking code; save it for the client.
+- `GET /api/orders/{id}` returns `{ order: { id, date, type, status } }`.
+  Contact details, message and images are only available in the admin API.
+
+Authenticated admin endpoints already used by the panel:
+
+- `GET /api/admin/products`, `POST /api/admin/products`,
+  `PUT /api/admin/products/{id}`, `DELETE /api/admin/products/{id}`.
+- `GET /api/admin/orders`, `PATCH /api/admin/orders/{id}` with
+  `{ status }`, and `DELETE /api/admin/orders/{id}`.
+
+Status values are `nou`, `discutat`, `în lucru`, `gata`. Responses
+normally contain `{ product }`, `{ products }`, `{ order }`, `{ orders }`
+or `{ ok: true }`; errors use `{ error: string }` with an HTTP error status
+(400 invalid input, 401/403 access denied, 404 missing, 413 too large, 500
+server error). Admin operations require an authenticated session. The
+server-only repository exports `listProducts`, `saveProduct`,
+`deleteProduct`, `listOrders`, `updateOrderStatus` and `deleteOrder`;
+browser code must use API routes, not import the repository.
+
+Photos and 3D models in the demo catalog are placeholders; contact details in
+`src/lib/site.ts` also need to be completed.
 ## Design
 
 | Colour | Hex |

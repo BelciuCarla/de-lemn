@@ -7,6 +7,7 @@ const order: SavedOrder = {
   name: "Ana <script>alert(1)</script>",
   contact: "ana@exemplu.ro",
   productType: "Iesle din lemn",
+  quantity: 1,
   size: "60 cm",
   message: "Pentru Crăciun & cadou",
   referenceImages: ["a.jpg", "b.jpg"],

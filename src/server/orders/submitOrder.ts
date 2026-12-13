@@ -21,6 +21,7 @@ export interface ConfirmedOrder {
   name: string;
   contact: string;
   productType: string;
+  quantity: number;
   size: string;
   message: string;
   status: OrderStatus;
@@ -59,6 +60,7 @@ export async function submitOrder(formData: FormData, services: OrderServices, l
     name: text(formData, "name"),
     contact: text(formData, "contact"),
     productType: text(formData, "productType"),
+    quantity: formData.has("quantity") ? text(formData, "quantity") : undefined,
     size: text(formData, "size"),
     message: text(formData, "message"),
   });
@@ -118,6 +120,7 @@ export async function submitOrder(formData: FormData, services: OrderServices, l
       name: saved.name,
       contact: saved.contact,
       productType: saved.productType,
+      quantity: saved.quantity,
       size: saved.size,
       message: saved.message,
       status: saved.status,

@@ -46,4 +46,19 @@ describe("orderFieldsSchema", () => {
     expect(r.success).toBe(false);
     if (!r.success) expect(Object.keys(firstFieldErrors(r.error)).sort()).toEqual(["contact", "name"]);
   });
+
+  it("reads the quantity as a whole number and uses 1 when it is left out", () => {
+    const r = orderFieldsSchema.safeParse({ ...valid, quantity: " 3 " });
+    expect(r.success && r.data.quantity).toBe(3);
+    const d = orderFieldsSchema.safeParse(valid);
+    expect(d.success && d.data.quantity).toBe(1);
+  });
+
+  it("rejects a quantity that is not a whole number of pieces", () => {
+    for (const quantity of ["0", "-2", "1.5", "doi", "99999999999"]) {
+      const r = orderFieldsSchema.safeParse({ ...valid, quantity });
+      expect(r.success, quantity).toBe(false);
+      if (!r.success) expect(firstFieldErrors(r.error).quantity).toBeTruthy();
+    }
+  });
 });

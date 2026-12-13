@@ -19,6 +19,7 @@ export function buildNewOrderEmail(order: SavedOrder, siteUrl?: string): NewOrde
   const rows: [string, string][] = [
     ["Cod", order.code],
     ["Ce dorește", order.productType],
+    ["Cantitate", `${order.quantity} buc.`],
     ["Nume", order.name],
     ["Contact", order.contact],
     ["Dimensiuni", order.size || "—"],

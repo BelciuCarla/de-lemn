@@ -35,15 +35,16 @@ function Photo({ img, alt, sizes, priority }: { img: string; alt: string; sizes:
 }
 
 /**
- * The product page body. `seed` is the catalog product rendered on the server; once the browser
- * has its own catalog (the demo store, which the workshop can edit), that version is shown.
+ * The product page body. `seed` is the standard catalog product rendered on the server; once the live
+ * catalog (database, edited from the workshop panel) has loaded, the product with this address is shown.
  */
 export function ProductView({ seed, slug }: { seed?: Product; slug: string }) {
   const { products } = useStore();
   const hydrated = useInBrowser();
 
   const product = useMemo(
-    () => findBySlug(products, slug) ?? (seed ? products.find((p) => p.id === seed.id) : undefined) ?? seed,
+    // by address only: ids of the live catalog (database) and of the standard catalog are not the same products
+    () => findBySlug(products, slug) ?? seed,
     [products, slug, seed],
   );
 

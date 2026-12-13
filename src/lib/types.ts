@@ -29,6 +29,7 @@ export interface OrderRequest {
   name: string;
   contact: string;
   type: string;
+  quantity: number;
   size: string;
   msg: string;
   imgs: string[]; // downscaled data: URLs of reference photos
