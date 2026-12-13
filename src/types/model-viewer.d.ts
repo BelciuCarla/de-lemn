@@ -3,6 +3,7 @@ import type { DetailedHTMLProps, HTMLAttributes } from "react";
 
 type ModelViewerAttributes = DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement> & {
   src?: string;
+  poster?: string;
   alt?: string;
   loading?: "auto" | "lazy" | "eager";
   "camera-controls"?: boolean;
