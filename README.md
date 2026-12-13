@@ -110,7 +110,7 @@ create demo orders or reset existing data.
 The domain types are in `src/lib/types.ts`. The Prisma schema uses database
 names `category`, `image`, `description` and enum `in_lucru`; the API
 uses the existing UI names `cat`, `img`, `desc` and status `în lucru`.
-Orders retain the requested product name as text, so custom requests and
+Products may include an optional `priceLabel` string (for example `400 lei`); an empty value is displayed as “Preț la cerere”. Orders retain the requested product name as text, so custom requests and
 existing orders survive product edits or deletion.
 
 Public endpoints (JSON):

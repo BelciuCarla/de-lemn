@@ -26,7 +26,7 @@ function ProductCard({ p }: { p: Product }) {
         <h3>{p.name}</h3>
         <p>{p.desc}</p>
         <div className="ft">
-          <span className="pr">Preț la cerere</span>
+          <span className="pr">{p.priceLabel || "Preț la cerere"}</span>
           <button type="button" className="btn ask" onClick={() => requestOrder(p.name)}>
             Cere ofertă
           </button>
@@ -48,7 +48,7 @@ export function Catalog() {
         <h2>
           <SplitWords text="Catalog" />
         </h2>
-        <p className="lead">Fiecare piesă se poate adapta: dimensiune, esență de lemn, text gravat. Prețul îl stabilește Markus, direct cu tine.</p>
+        <p className="lead">Fiecare piesă se poate adapta: dimensiune, esență de lemn, text gravat. Pentru piesele personalizate, discutăm detaliile și prețul împreună.</p>
         <div className="chips" role="group" aria-label="Filtrează după categorie">
           {["Toate", ...CATEGORIES].map((c) => (
             <button key={c} type="button" aria-pressed={c === cat} onClick={() => setCat(c)}>

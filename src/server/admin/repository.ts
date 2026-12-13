@@ -7,7 +7,7 @@ import type { Product as DbProduct, Order as DbOrder } from "@/generated/prisma/
 export type ProductInput = Omit<Product, "id"> & { id?: number };
 
 function productFromDb(p: DbProduct): Product {
-  return { id: p.id, name: p.name, cat: p.category as Category, img: p.image, modelUrl: p.modelUrl, desc: p.description };
+  return { id: p.id, name: p.name, cat: p.category as Category, img: p.image, modelUrl: p.modelUrl, priceLabel: p.priceLabel, desc: p.description };
 }
 
 function orderFromDb(o: DbOrder): OrderRequest {
@@ -29,8 +29,8 @@ export async function listProducts(): Promise<Product[]> {
 }
 
 export async function saveProduct(input: ProductInput): Promise<Product> {
-  const { id, name, cat, img, modelUrl, desc } = input;
-  const data = { name, category: cat, image: img, modelUrl: modelUrl ?? null, description: desc };
+  const { id, name, cat, img, modelUrl, priceLabel, desc } = input;
+  const data = { name, category: cat, image: img, modelUrl: modelUrl ?? null, priceLabel, description: desc };
   if (id) {
     const found = await getPrisma().product.findUnique({ where: { id } });
     if (!found) throw new Error("Produsul nu a fost găsit.");
